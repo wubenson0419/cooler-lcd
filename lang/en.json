@@ -293,5 +293,21 @@
  "檢查更新出錯：": "Update check failed: ",
  "總開關。關掉就全部不讀；打開後可以選要讀哪幾項，沒讀的不會顯示在螢幕上。": "Main switch. When off, nothing is read. When on, choose which items to read; the others are hidden from the screen.",
  "要移除時，到 Windows 的「設定」裡的「應用程式」，找到「Cooler LCD」。": "To uninstall, open Windows Settings > Apps and find \"Cooler LCD\".",
- "大部分移除好了，下面這個還有程式在用，重新開機後可以自己刪掉：": "Mostly removed. This folder is still in use; you can delete it after a restart:"
+ "大部分移除好了，下面這個還有程式在用，重新開機後可以自己刪掉：": "Mostly removed. This folder is still in use; you can delete it after a restart:",
+ "讓 AI 幫你設計": "Let AI design for you",
+ "跟 Claude 這類 AI 說想要什麼樣子，它會開一個新樣式給你。你自己做的樣式它改不到。": "Tell an AI such as Claude what you want and it makes a new style for you. It can't change the styles you made.",
+ "接到 AI 軟體": "Connect an AI app",
+ "有裝 Claude 桌面版就按「加進 Claude」。別的 AI 軟體按「複製設定」，貼到它的 MCP 設定檔。": "If you have Claude Desktop, choose Add to Claude. For other AI apps, choose Copy settings and paste them into the app's MCP settings file.",
+ "加進 Claude": "Add to Claude",
+ "複製設定": "Copy settings",
+ "只有這台電腦連得到。你用的 AI 會看到樣式的預覽圖、名稱、素材檔名和溫度，看不到副螢幕的畫面。軟體本身不收費，用量算在你的 AI 帳號。": "Only this computer can connect. Your AI sees style previews, names, background file names and temperatures, but never a mirrored monitor. This feature is free; usage counts toward your own AI account.",
+ "AI 設計打不開：": "Could not turn on AI design: ",
+ "AI 設計出錯：": "AI design error: ",
+ "AI 做了一個新樣式「{0}」": "AI made a new style: {0}",
+ "AI 改了它做的「{0}」": "AI updated its style: {0}",
+ "用說的設計水冷螢幕的畫面。": "Design your water cooler's LCD by describing it.",
+ "設定複製好了，貼到 AI 軟體的 MCP 設定檔裡": "Settings copied. Paste them into your AI app's MCP settings file",
+ "這台電腦打不開 Claude 的擴充功能檔。先裝 Claude 桌面版，或改按「複製設定」。": "This computer can't open Claude extension files. Install Claude Desktop first, or choose Copy settings.",
+ "沒有成功：": "That didn't work: ",
+ "AI 設計": "AI design"
 }
