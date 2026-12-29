@@ -144,6 +144,13 @@ public static class Sensors {
     } catch (IOException) { } catch (UnauthorizedAccessException) { }
     return null;
   }
+  // HWiNFO 寫資料時會鎖住，照它的規矩等一下再讀，才不會讀到一半新一半舊
+  static byte[] Hwinfo() {
+    System.Threading.Mutex m = null; bool got = false;
+    try { if (System.Threading.Mutex.TryOpenExisting("Global\\HWiNFO_SM2_MUTEX", System.Security.AccessControl.MutexRights.Synchronize | System.Security.AccessControl.MutexRights.Modify, out m)) try { got = m.WaitOne(300); } catch (System.Threading.AbandonedMutexException) { got = true; } }
+    catch (IOException) { } catch (UnauthorizedAccessException) { }
+    try { return Map("HWiNFO_SENS_SM2", 16000000); } finally { if (got) m.ReleaseMutex(); if (m != null) m.Dispose(); }
+  }
   public static readonly List<string> fans = new List<string>(); public static string Folder; static bool listed;
   static string Utf(byte[] b, int o, int n) { int e = o; while (e < o + n && b[e] != 0) e++; return System.Text.Encoding.UTF8.GetString(b, o, e - o); }
   static string Str(byte[] b, int o, int n) { int e = o; while (e < o + n && b[e] != 0) e++; return System.Text.Encoding.ASCII.GetString(b, o, e - o); }
@@ -170,7 +177,7 @@ public static class Sensors {
   }
   public static void Read(Stats s, bool temp, bool pump) {
     if (!temp) TempFrom = "-"; if (!pump) PumpFrom = "-"; if (!temp && !pump) return;
-    int t, p; bool hw = ParseHwinfo(Map("HWiNFO_SENS_SM2", 16000000), out t, out p);
+    int t, p; bool hw = ParseHwinfo(Hwinfo(), out t, out p);
     if (temp) { if (t > 0) TempFrom = "HWiNFO"; else { t = ParseCoreTemp(Map("CoreTempMappingObjectEx", 4096)); if (t <= 0) t = ParseCoreTemp(Map("CoreTempMappingObject", 4096)); TempFrom = t > 0 ? "Core Temp" : "-"; } s.CpuTemp = t; }
     if (pump) { PumpFrom = p >= 0 ? "HWiNFO" : "-"; s.Pump = p; }
     // 把 HWiNFO 的風扇名稱記一次到檔案，方便對照
@@ -236,13 +243,15 @@ public class Scene {
     foreach (El e in E) b.Append(e.Kind + "|" + N(e.X) + "|" + N(e.Y) + "|" + N(e.Size) + "|" + e.Rgb.ToString("X6") + "|" + e.Align + "|" + (e.Show ? 1 : 0) + "|" + (e.Warn ? 1 : 0) + "|" + Uri.EscapeDataString(e.Font) + "|" + Uri.EscapeDataString(e.Text) + "\n");
     return b.ToString();
   }
-  static float F(string s, float lo, float hi) { return Math.Max(lo, Math.Min(hi, float.Parse(s, CultureInfo.InvariantCulture))); }
+  static float F(string s, float lo, float hi) { float v = float.Parse(s, CultureInfo.InvariantCulture); if (float.IsNaN(v)) throw new FormatException(); return Math.Max(lo, Math.Min(hi, v)); }
   public static Scene Parse(string s) {
     Scene l = new Scene();
     foreach (string raw in s.Split('\n')) {
       string[] p = raw.Trim().Split('|');
+      try { // 壞掉的一行跳過就好，其他的照用
       if (p[0] == "bg" && p.Length >= 4) { l.Bright = (int)F(p[1], 50, 250); l.Top = (int)F(p[2], 0, 100); l.Bottom = (int)F(p[3], 0, 100); if (p.Length >= 5) l.Over = (int)F(p[4], 0, 1); }
       else if (p.Length >= 10) { El e = Mk(p[0], F(p[1], -100, 420), F(p[2], -100, 420), F(p[3], 8, 320), int.Parse(p[4], NumberStyles.HexNumber), (int)F(p[5], 0, 2), Uri.UnescapeDataString(p[9])); e.Show = p[6] == "1"; e.Warn = p[7] == "1"; e.Font = Uri.UnescapeDataString(p[8]); l.E.Add(e); }
+      } catch (FormatException) { } catch (OverflowException) { }
     }
     return l;
   }

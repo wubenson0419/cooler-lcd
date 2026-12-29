@@ -53,7 +53,7 @@ public static class Online {
   }
   static string Text(Dictionary<string, object> d, string k) { object o; return d.TryGetValue(k, out o) ? o as string ?? "" : ""; }
   static byte[] Get(string from, int max) {
-    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; // 舊的 SSL 和 TLS 1.0 不用
     HttpWebRequest q = (HttpWebRequest)WebRequest.Create(from); q.UserAgent = "CoolerLCD"; q.Timeout = q.ReadWriteTimeout = 30000;
     using (WebResponse r = q.GetResponse()) using (Stream i = r.GetResponseStream()) using (MemoryStream m = new MemoryStream()) {
       byte[] b = new byte[65536]; int n; while ((n = i.Read(b, 0, b.Length)) > 0) { if (m.Length + n > max) throw new IOException("too large"); m.Write(b, 0, n); }

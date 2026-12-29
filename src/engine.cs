@@ -31,6 +31,7 @@ public class Engine {
     Log.Add(L.T("==== 啟動 {0}（每秒 {1} 張）====", Version, fps));
     try { clip = LoadClip(media); } catch (Exception ex) { Log.Add(L.T("背景讀不了，改用預設：") + ex.Message); media = ""; clip = LoadClip(""); }
     shown = media; if (Names().Length == 0 && !File.Exists(scene)) { Samples(); Use(Names().Contains(L.T("極光")) ? L.T("極光") : ""); } FirstSlot(); if (!sampled) Samples();
+    worker = new Thread(Work); worker.IsBackground = true; worker.Start();
     Busy(); foreach (ThreadStart t in new ThreadStart[] { SensorLoop, Loop, Preview, Watchdog }) { Thread h = new Thread(t); h.IsBackground = true; h.Start(); threads.Add(h); }
   }
   // 可以調的數值：超出範圍的一律拉回範圍內
@@ -48,7 +49,7 @@ public class Engine {
   volatile bool rCt = true, rCl = true, rGt = true, rGl = true, rPump = true;
   bool Reading(string kind) { return data == 1 && (kind == "cpu_temp" ? rCt : kind == "cpu_load" ? rCl : kind == "gpu_temp" ? rGt : kind == "gpu_load" ? rGl : rPump); }
   volatile int net = 1; public bool Net { get { return net == 1; } } // 自動到 GitHub 看有沒有新版
-  public void Stop() { if (!run) return; run = false; redraw.Set(); threads[1].Join(3000); SaveScene(); Log.Add(L.T("==== 結束 ====")); }
+  public void Stop() { if (!run) return; todo.CompleteAdding(); worker.Join(3000); run = false; redraw.Set(); threads[1].Join(3000); SaveScene(); Log.Add(L.T("==== 結束 ====")); }
   void SaveCfg() { lock (saving) try { Put(cfg, Values() + "slot=" + slot + "\nquit=" + (Quits ? 1 : 0) + "\nmedia=" + media + "\nlang=" + L.Lang + "\nsamples=" + (sampled ? 1 : 0) + "\n"); } catch (Exception ex) { Say(L.T("設定存不起來：") + ex.Message); } }
   void SaveScene() { if (!dirty) return; dirty = false; lock (saving) try { Put(scene, lay.ToString()); WriteSlot(slot); } catch (Exception ex) { Say(L.T("版面存不起來：") + ex.Message); } }
   void Say(string t) { Log.Add(t); Send("say " + t); }
@@ -96,6 +97,7 @@ public class Engine {
     string text = File.ReadAllText(SlotFile(n)); Scene s = Scene.Parse(text); if (s.E.Count == 0) s = Scene.Default(); string m = "";
     foreach (string raw in text.Split('\n')) { string l = raw.Trim(); int v; if (l.StartsWith("media=")) m = l.Substring(6); else if (l.StartsWith("h12=") && int.TryParse(l.Substring(4), out v)) Set("h12", v); else if (l.StartsWith("sec=") && int.TryParse(l.Substring(4), out v)) Set("sec", v); }
     if (!ValidMedia(m)) m = "";
+    if (m != "" && !IsScreen(m)) Back(m); foreach (El e in s.E) if (e.Kind == "image" && Safe(e.Text)) Back(e.Text);
     Clip c; try { c = LoadClip(m); } catch (Exception ex) { Say(L.T("這個存檔的背景用不了，先用預設：") + ex.Message); m = ""; c = LoadClip(""); }
     lock (saving) { gen++; slot = n; lay = s; media = m; shown = m; clip = c; }
     lock (saving) Put(scene, lay.ToString()); SaveCfg(); redraw.Set();
@@ -108,7 +110,7 @@ public class Engine {
       if (cmd == "use") Use(arg);
       else if (cmd == "copy") { slot = NewName(Numbered()); WriteSlot(slot); SaveCfg(); }
       else if (cmd == "new") { string n = Numbered(); Directory.CreateDirectory(Slots); Put(SlotFile(n), "media=\nh12=0\nsec=0\n" + Scene.Default().ToString()); Use(n); WriteSlot(n); }
-      else if (cmd == "name") { string n = arg.Trim(); if (n != "" && n != slot) { n = NewName(n); foreach (string x in new[] { ".txt", ".jpg" }) if (File.Exists(Path.Combine(Slots, slot + x))) File.Move(Path.Combine(Slots, slot + x), Path.Combine(Slots, n + x)); slot = n; SaveCfg(); } }
+      else if (cmd == "name") { string n = arg.Trim(); if (n != "" && n != slot) { if (!n.Equals(slot, StringComparison.OrdinalIgnoreCase)) n = NewName(n); else if (!Safe(n)) return; foreach (string x in new[] { ".txt", ".jpg" }) if (File.Exists(Path.Combine(Slots, slot + x))) File.Move(Path.Combine(Slots, slot + x), Path.Combine(Slots, n + x)); slot = n; SaveCfg(); } }
       else if (cmd == "drop") { // 不真的刪，移到「待刪除」
         if (Names().Length < 2 || !File.Exists(SlotFile(arg))) return; string bin = Path.Combine(Slots, "trash"); Directory.CreateDirectory(bin); string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff ");
         foreach (string x in new[] { ".txt", ".jpg" }) if (File.Exists(Path.Combine(Slots, arg + x))) File.Move(Path.Combine(Slots, arg + x), Path.Combine(bin, stamp + arg + x));
@@ -157,6 +159,11 @@ public class Engine {
       File.Move(f, to); Render.PicsChanged(); Send("removed " + n); State();
     } catch (Exception ex) { Say(L.T("拿不掉：") + ex.Message); }
   }
+  // 別的存檔還要用的素材被拿掉了：從待刪除放回來，存檔才不會變成預設背景
+  void Back(string n) {
+    string from = Path.Combine(assets, "trash", n), to = Path.Combine(assets, n); if (File.Exists(to) || !File.Exists(from)) return;
+    try { File.Move(from, to); Render.PicsChanged(); } catch (IOException ex) { Log.Add(L.T("復原不了：") + ex.Message); } catch (UnauthorizedAccessException ex) { Log.Add(L.T("復原不了：") + ex.Message); }
+  }
   void Restore(string n) {
     string from = Path.Combine(assets, "trash", n), to = Path.Combine(assets, n); if (!Safe(n) || !File.Exists(from) || File.Exists(to)) return;
     try { File.Move(from, to); Render.PicsChanged(); State(); } catch (Exception ex) { Say(L.T("復原不了：") + ex.Message); }
@@ -164,6 +171,10 @@ public class Engine {
 
   // ---- 介面 ----
   volatile bool updating;
+  // 視窗送來的指令照順序在背景做，換到很大的動畫時視窗才不會卡住。排太多時會等一下，避免整支影片都塞在記憶體
+  readonly System.Collections.Concurrent.BlockingCollection<string> todo = new System.Collections.Concurrent.BlockingCollection<string>(64); Thread worker;
+  public void Do(string m) { try { todo.Add(m); } catch (InvalidOperationException) { } } // 已經在結束了
+  void Work() { foreach (string m in todo.GetConsumingEnumerable()) try { Handle(m); } catch (Exception ex) { Say(L.T("程式出錯：") + ex.Message); } }
   public void Handle(string m) {
     int i = m.IndexOf(' '), n; string c = i < 0 ? m : m.Substring(0, i), a = i < 0 ? "" : m.Substring(i + 1);
     if (c == "hello") { Send("hello " + Hello()); State(); dirty = true; SaveScene(); SendSlots(); }
@@ -230,10 +241,11 @@ public class Engine {
     }
   }
   // 視窗裡的預覽。跟螢幕畫的是同一段程式，所以看起來一樣
+  public volatile bool Asleep; // 視窗縮到最小
   void Preview() {
     Stopwatch sw = Stopwatch.StartNew(); Clip cur = null; int i = 0; double due = 0;
     while (run) {
-      if (!watch) { redraw.WaitOne(500); continue; }
+      if (!watch || Asleep) { redraw.WaitOne(500); continue; }
       try {
         Clip c = clip; if (c != cur) { cur = c; i = 0; due = sw.Elapsed.TotalMilliseconds; } double t = sw.Elapsed.TotalMilliseconds; if (t - due > 3000) due = t; while (due < t) { due += cur.Delays[i]; i = (i + 1) % cur.Frames.Count; }
         if (cur.Screen != null) { i = 0; cur.Frames[0] = Grab.Shot(cur.Screen); }

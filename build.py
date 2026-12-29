@@ -7,12 +7,15 @@ Linux/macOS:  python build.py --refs /path/to/.NETFramework/v4.8   (needs mono's
 The first build downloads Microsoft's WebView2 SDK from nuget.org.
 第一次編譯會從 nuget.org 下載微軟的 WebView2 SDK。
 """
-import argparse, base64, gzip, io, json, os, shutil, subprocess, sys, urllib.request, zipfile
+import argparse, base64, gzip, hashlib, json, os, shutil, subprocess, sys, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT, WORK = ROOT / "out", ROOT / "build"
-WEBVIEW2 = "1.0.2903.40"
+WEBVIEW2 = "1.0.4443.33"
+# SHA-512 of the package as listed by nuget.org / nuget.org 公布的核對碼。換版本時要一起換
+WEBVIEW2_SHA512 = ("88d0ce91b8921cd79f29564649972cea032ec8220077cef84cbfce2239105740"
+                   "61e345590ded3c78117f0cd0350c05a7be742aa55c876e3d8b19d3f834aa7039")
 LANGS = ["en", "zh-CN", "ja"]          # zh-TW is the source language / 原始碼就是繁體中文
 
 
@@ -51,7 +54,10 @@ def webview2():
         url = "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/{0}/microsoft.web.webview2.{0}.nupkg".format(WEBVIEW2)
         print("Downloading", url)
         with urllib.request.urlopen(url) as r:
-            pkg.write_bytes(r.read())
+            data = r.read()
+        if hashlib.sha512(data).hexdigest() != WEBVIEW2_SHA512:
+            sys.exit("WebView2 package checksum mismatch, stopped / 下載的檔案和官方核對碼不一樣，已停止")
+        pkg.write_bytes(data)
     wanted = {"Microsoft.Web.WebView2.Core": "lib/net462/Microsoft.Web.WebView2.Core.dll",
               "Microsoft.Web.WebView2.WinForms": "lib/net462/Microsoft.Web.WebView2.WinForms.dll"}
     for cpu in ("x86", "x64", "arm64"):

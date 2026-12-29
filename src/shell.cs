@@ -23,8 +23,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Cooler LCD")]
 [assembly: AssemblyProduct("CoolerLCD")]
-[assembly: AssemblyVersion("1.3.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
-[assembly: AssemblyInformationalVersion("1.3.0")]
+[assembly: AssemblyVersion("1.3.1.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
+[assembly: AssemblyInformationalVersion("1.3.1")]
 
 static class Native {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
@@ -110,7 +110,7 @@ class Window : Form {
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); }
     void Post(string t) { if (!IsDisposed && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString(t); }
     void Tell() { if (WindowState != FormWindowState.Minimized) Post(WindowState == FormWindowState.Maximized ? "max" : "normal"); }
-    protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); if (spot != null) spot.Hide(); if (web != null) Tell(); }
+    protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); if (spot != null) spot.Hide(); if (engine != null) engine.Asleep = WindowState == FormWindowState.Minimized; if (web != null) Tell(); }
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x83 && m.WParam != IntPtr.Zero && bare) {   // 只拿掉上面的標題列，左右下的邊框、陰影、圓角、貼齊螢幕都留著
             int top = Marshal.ReadInt32(m.LParam, 4); base.WndProc(ref m); if (m.Result != IntPtr.Zero) return;
@@ -139,7 +139,7 @@ class Window : Form {
             c.WebMessageReceived += (s, e) => {
                 if (!e.Source.StartsWith(Site)) return; var m = e.TryGetWebMessageAsString(); if (m == null) return;
                 if (m == "min") WindowState = FormWindowState.Minimized; else if (m == "max") Big(); else if (m == "close") BeginInvoke((Action)Close); else if (m == "spot off") { if (spot != null) spot.Hide(); } else if (m.StartsWith("spot ")) Spot(m.Split(' ').Skip(1).ToArray());
-                else { if (m == "hello") Tell(); engine.Handle(m); }
+                else { if (m == "hello") Tell(); engine.Do(m); }
             };
             c.Navigate(Site + "index.html?v=" + Program.Mine + "#" + (bare ? "own" : "") + "/" + L.Lang); return;
         } catch (WebView2RuntimeNotFoundException) { none = true; } catch (Exception e) { bad = e.Message; Log.Add(L.T("視窗打不開：") + e); }
@@ -147,7 +147,7 @@ class Window : Form {
         if (!none && tries < 2) { await Task.Delay(700); if (IsDisposed) return; Close(); now = new Window(engine); now.Show(); now.Begin(tries + 1); return; }   // 上一個視窗的元件可能還在收，等一下再開一次
         Close(); MessageBox.Show(none ? L.T("這台電腦少了微軟的 WebView2，設定視窗打不開。\n到微軟網站裝好「WebView2 Runtime」再打開一次。水冷螢幕照樣會播。") : L.T("設定視窗打不開：{0}\n水冷螢幕照樣會播。", bad), L.T("水冷螢幕"));
     }
-    protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (now == this) now = null; engine.Send = t => { }; engine.Handle("watch 0"); if (engine.Quits && e.CloseReason == CloseReason.UserClosing && web.CoreWebView2 != null) Application.Exit(); }
+    protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (now == this) now = null; engine.Send = t => { }; engine.Do("watch 0"); engine.Asleep = false; if (engine.Quits && e.CloseReason == CloseReason.UserClosing && web.CoreWebView2 != null) Application.Exit(); }
 }
 
 static class AutoStart {
@@ -301,7 +301,7 @@ static class Program {
             try { using (var p = Process.GetCurrentProcess()) p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch (Exception) { }   // 處理器很忙時，畫面也不要斷
             using (var tray = new NotifyIcon { Icon = new Icon(Icon, SystemInformation.SmallIconSize), Text = L.T("水冷螢幕"), ContextMenuStrip = new ContextMenuStrip() }) {
                 Action show = () => { try { Window.Open(engine); } catch (Exception e) { Log.Add(L.T("視窗打不開：") + e); MessageBox.Show(L.T("設定視窗打不開：") + e.Message, L.T("水冷螢幕")); } }; var ear = new Listener(show);
-                var stop = new ToolStripMenuItem(L.T("暫停")); bool off = false; stop.Click += (s, e) => { engine.Handle(off ? "pause 0" : "pause 1"); };
+                var stop = new ToolStripMenuItem(L.T("暫停")); bool off = false; stop.Click += (s, e) => { engine.Do(off ? "pause 0" : "pause 1"); };
                 tray.ContextMenuStrip.Items.Add(L.T("打開設定"), null, (s, e) => show()); tray.ContextMenuStrip.Items.Add(stop); tray.ContextMenuStrip.Items.Add(L.T("結束"), null, (s, e) => Application.Exit());
                 tray.ContextMenuStrip.Opening += (s, e) => { off = engine.Tip == L.T("暫停中"); stop.Text = off ? L.T("繼續") : L.T("暫停"); tray.ContextMenuStrip.Items[0].Text = L.T("打開設定"); tray.ContextMenuStrip.Items[2].Text = L.T("結束"); };
                 tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) show(); }; tray.Visible = true;
