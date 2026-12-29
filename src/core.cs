@@ -104,24 +104,28 @@ public static class Lcd {
 // 顯卡溫度和使用率：用 NVIDIA 驅動內建的 nvml.dll，只讀取
 public static class Gpu {
   [DllImport("nvml.dll")] static extern int nvmlInit_v2();
+  [DllImport("nvml.dll")] static extern int nvmlShutdown();
   [DllImport("nvml.dll")] static extern int nvmlDeviceGetHandleByIndex_v2(uint i, out IntPtr d);
   [DllImport("nvml.dll")] static extern int nvmlDeviceGetTemperature(IntPtr d, int s, out uint t);
   [DllImport("nvml.dll")] static extern int nvmlDeviceGetUtilizationRates(IntPtr d, out Rates r);
   [StructLayout(LayoutKind.Sequential)] struct Rates { public uint gpu, mem; }
-  static IntPtr dev; static int state;
-  public static bool Read(out int temp, out int load) {
-    temp = 0; load = 0;
-    if (state == 2) return false;
+  const int NotSupported = 3;
+  static IntPtr dev; static bool ready, none; static DateTime next = DateTime.MinValue;
+  // 開機時驅動可能還沒好、更新驅動後連線會斷：15 秒後重來，不要一次失敗就整天讀不到
+  public static void Read(Stats s, bool temp, bool load) {
+    if (none || (!temp && !load) || DateTime.UtcNow < next) return;
     try {
-      if (state == 0) { state = (nvmlInit_v2() == 0 && nvmlDeviceGetHandleByIndex_v2(0, out dev) == 0) ? 1 : 2; if (state == 2) return false; }
-      uint t; Rates r;
-      if (nvmlDeviceGetTemperature(dev, 0, out t) != 0 || nvmlDeviceGetUtilizationRates(dev, out r) != 0) return false;
-      temp = (int)t; load = (int)r.gpu; return true;
-    } catch (Exception) { state = 2; return false; }
+      if (!ready) { if (nvmlInit_v2() != 0) { Later(); return; } if (nvmlDeviceGetHandleByIndex_v2(0, out dev) != 0) { nvmlShutdown(); Later(); return; } ready = true; }
+      int bad = 0, e; uint t; Rates r;
+      if (temp) { e = nvmlDeviceGetTemperature(dev, 0, out t); if (e == 0) s.GpuTemp = (int)t; else if (e != NotSupported) bad = e; }
+      if (load) { e = nvmlDeviceGetUtilizationRates(dev, out r); if (e == 0) s.GpuLoad = (int)r.gpu; else if (e != NotSupported) bad = e; }
+      if (bad != 0) { ready = false; nvmlShutdown(); Later(); }
+    } catch (DllNotFoundException) { none = true; } catch (EntryPointNotFoundException) { none = true; } // 沒有 NVIDIA 驅動
   }
+  static void Later() { next = DateTime.UtcNow.AddSeconds(15); }
 }
 
-public class Stats { public bool GpuOk; public int CpuLoad = -1, CpuTemp = -1, GpuTemp, GpuLoad, Pump = -1, PumpMax = 2900; }
+public class Stats { public int CpuLoad = -1, CpuTemp = -1, GpuTemp = -1, GpuLoad = -1, Pump = -1, PumpMax = 2900; } // -1：沒有讀或讀不到
 
 // 處理器使用率（Windows）、溫度（HWiNFO 或 Core Temp）、水泵轉速（HWiNFO）。全部只讀取
 public static class Sensors {
@@ -164,10 +168,11 @@ public static class Sensors {
     for (int i = 0; i < Math.Min(256, cores * cpus); i++) { double t = BitConverter.ToSingle(b, 1544 + i * 4); if (delta) t = BitConverter.ToUInt32(b, 1024) - t; if (f) t = (t - 32) / 1.8; if (t > best && t < 150) best = t; }
     return best > 0 ? (int)Math.Round(best) : -1;
   }
-  public static void Read(Stats s) {
+  public static void Read(Stats s, bool temp, bool pump) {
+    if (!temp) TempFrom = "-"; if (!pump) PumpFrom = "-"; if (!temp && !pump) return;
     int t, p; bool hw = ParseHwinfo(Map("HWiNFO_SENS_SM2", 16000000), out t, out p);
-    if (t > 0) TempFrom = "HWiNFO"; else { t = ParseCoreTemp(Map("CoreTempMappingObjectEx", 4096)); if (t <= 0) t = ParseCoreTemp(Map("CoreTempMappingObject", 4096)); TempFrom = t > 0 ? "Core Temp" : "-"; }
-    PumpFrom = p >= 0 ? "HWiNFO" : "-"; s.CpuTemp = t; s.Pump = p;
+    if (temp) { if (t > 0) TempFrom = "HWiNFO"; else { t = ParseCoreTemp(Map("CoreTempMappingObjectEx", 4096)); if (t <= 0) t = ParseCoreTemp(Map("CoreTempMappingObject", 4096)); TempFrom = t > 0 ? "Core Temp" : "-"; } s.CpuTemp = t; }
+    if (pump) { PumpFrom = p >= 0 ? "HWiNFO" : "-"; s.Pump = p; }
     // 把 HWiNFO 的風扇名稱記一次到檔案，方便對照
     if (hw && !listed && Folder != null) { listed = true; try { File.WriteAllLines(Path.Combine(Folder, "lcd_fans.txt"), fans.ToArray()); } catch (Exception) { } }
   }
@@ -210,11 +215,6 @@ public class El {
   public El Clone() { return (El)MemberwiseClone(); }
   public bool IsValue { get { return Kind.IndexOf('_') > 0; } }
   public bool IsTemp { get { return Kind.EndsWith("_temp"); } }
-  public bool Custom { get { return Kind == "text" || Kind == "image"; } }
-  public string Title { get {
-    switch (Kind) {
-      case "clock": return L.T("時間"); case "date": return L.T("日期"); case "cpu_temp": return L.T("處理器溫度"); case "cpu_load": return L.T("處理器使用率"); case "gpu_temp": return L.T("顯卡溫度"); case "gpu_load": return L.T("顯卡使用率"); case "pump_rpm": return L.T("水泵轉速"); case "pump_pct": return L.T("水泵 %");
-      case "image": return Path.GetFileNameWithoutExtension(Text); default: return Text; } } }
 }
 
 // 整個版面。存成一般文字檔，一行一個元件
@@ -310,7 +310,7 @@ public static class Render {
     float by = e.Y - Mid(Get("0", la, s).B); // 讓數字的正中間落在 Y
     if (e.IsValue) {
       int v = -1; string u = "%"; int hot = Hot, warm = Warm;
-      if (e.Kind == "cpu_temp") { v = st.CpuTemp; u = "°C"; } else if (e.Kind == "cpu_load") v = st.CpuLoad; else if (e.Kind == "gpu_temp") { v = st.GpuOk ? st.GpuTemp : -1; u = "°C"; } else if (e.Kind == "gpu_load") v = st.GpuOk ? st.GpuLoad : -1;
+      if (e.Kind == "cpu_temp") { v = st.CpuTemp; u = "°C"; } else if (e.Kind == "cpu_load") v = st.CpuLoad; else if (e.Kind == "gpu_temp") { v = st.GpuTemp; u = "°C"; } else if (e.Kind == "gpu_load") v = st.GpuLoad;
       else if (e.Kind == "pump_rpm") { v = st.Pump; u = "RPM"; } else if (e.Kind == "pump_pct") v = st.Pump < 0 ? -1 : (int)Math.Min(100, Math.Round(100.0 * st.Pump / st.PumpMax));
       if (e.Warn && e.IsTemp) c = v >= hot ? Red : v >= warm ? Yellow : c; if (e.Warn && e.Kind == "pump_rpm" && v == 0) c = Red;
       Ink a = Mono(Num(v), la, s), b = Get(u, la, s * 0.586f);
@@ -329,13 +329,15 @@ public static class Render {
     if (e.Kind != "clock" || e.Align != 1 || Seconds) { RectangleF b = Bounds(l); float dx = e.X - (e.Align == 0 ? b.Left : e.Align == 2 ? b.Right : (b.Left + b.Right) / 2); foreach (Piece p in l) p.X += dx; }
     return l;
   }
+  static int picsVer; [ThreadStatic] static int picsMine; public static void PicsChanged() { System.Threading.Interlocked.Increment(ref picsVer); } // 素材換過了，同名的也要重讀
   static Bitmap Pic(string path) {
+    if (picsMine != picsVer) { picsMine = picsVer; pics = null; }
     if (pics == null) pics = new Dictionary<string, Bitmap>(); Bitmap b; if (pics.TryGetValue(path, out b)) return b;
     try { using (Image im = Image.FromFile(Path.IsPathRooted(path) ? path : Path.Combine(Assets, path))) { float k = Math.Min(1f, 640f / Math.Max(im.Width, im.Height)); b = new Bitmap(Math.Max(1, (int)(im.Width * k)), Math.Max(1, (int)(im.Height * k)), PixelFormat.Format32bppArgb); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(im, new Rectangle(0, 0, b.Width, b.Height)); } } } catch (Exception) { b = null; }
     pics[path] = b; return b;
   }
   static void Shade(Graphics g, bool top, int pct) {
-    if (pct <= 0) return; float k = pct / 100f; int h = top ? 140 : 140; Rectangle r = top ? new Rectangle(0, -1, 320, h + 2) : new Rectangle(0, 319 - h, 320, h + 2);
+    if (pct <= 0) return; float k = pct / 100f; const int h = 140; Rectangle r = top ? new Rectangle(0, -1, 320, h + 2) : new Rectangle(0, 319 - h, 320, h + 2);
     using (LinearGradientBrush b = new LinearGradientBrush(r, Color.Black, Color.Black, 90f)) {
       ColorBlend cb = new ColorBlend(3); Color c0 = Color.FromArgb(0, 0, 0, 0), c1 = Color.FromArgb((int)(165 * k), 0, 0, 0), c2 = Color.FromArgb((int)(225 * k), 0, 0, 0);
       cb.Colors = top ? new Color[] { c2, c1, c0 } : new Color[] { c0, c1, c2 }; cb.Positions = top ? new float[] { 0f, 0.6f, 1f } : new float[] { 0f, 0.3f, 1f }; b.InterpolationColors = cb;
@@ -367,10 +369,16 @@ public static class Render {
     g.TranslateTransform(-1.5f, -1.5f); using (SolidBrush b = new SolidBrush(p.C)) g.FillPath(b, p.I.P); g.Restore(s);
   }
   static bool IsData(El e) { return e.Kind.StartsWith("cpu_") || e.Kind.StartsWith("gpu_") || e.Kind.StartsWith("pump_"); }
-  // 不更新數據時：數字和同一排的說明文字都收起來。複製一份來改，原本的排版不動；元件數量要一樣，視窗才對得上
-  public static Scene NoData(Scene lay) {
-    Scene s = Scene.Parse(lay.ToString());
-    foreach (El e in s.E) if (IsData(e) || (e.Kind == "text" && s.E.Exists(d => IsData(d) && Math.Abs(d.Y - e.Y) < 16))) e.Show = false;
+  // 沒在讀的數字收起來；說明文字要等它那一排（或正下方）的數字全部沒在讀才收。複製一份來改，原本的排版不動；元件數量要一樣，視窗才對得上
+  public static Scene Hide(Scene lay, Func<string, bool> reading) {
+    if (!lay.E.Exists(e => IsData(e) && !reading(e.Kind))) return lay;
+    Scene s = lay.Clone();
+    foreach (El e in s.E) if (e.Kind == "text") {
+      List<El> mine = lay.E.FindAll(d => IsData(d) && Math.Abs(d.Y - e.Y) < 16);
+      if (mine.Count == 0) mine = lay.E.FindAll(d => IsData(d) && d.Y > e.Y && d.Y - e.Y < 64 && Math.Abs(d.X - e.X) < 40);
+      if (mine.Count > 0 && !mine.Exists(d => reading(d.Kind))) e.Show = false;
+    }
+    foreach (El e in s.E) if (IsData(e) && !reading(e.Kind)) e.Show = false;
     return s;
   }
   // 背景是螢幕、又沒開「疊上時間和數據」時，原樣顯示：不調亮度、不加陰影、不畫字
@@ -387,7 +395,7 @@ public static class Render {
     using (BinaryReader r = new BinaryReader(from)) {
       int n = r.ReadInt32(), fps = r.ReadInt32();
       if (n < 1 || n > 5000 || fps < 1 || fps > 60) throw new Exception(L.T("畫面檔格式不對"));
-      for (int i = 0; i < n; i++) { c.Frames.Add(r.ReadBytes(r.ReadInt32())); c.Delays.Add(1000 / fps); }
+      for (int i = 0; i < n; i++) { int len = r.ReadInt32(); if (len < 1 || len > 4 << 20) throw new Exception(L.T("畫面檔格式不對")); byte[] b = r.ReadBytes(len); if (b.Length != len) throw new Exception(L.T("畫面檔格式不對")); c.Frames.Add(b); c.Delays.Add(1000 / fps); }
     }
     return c;
   }

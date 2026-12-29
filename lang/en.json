@@ -8,7 +8,6 @@
  "顯卡溫度": "GPU temp",
  "顯卡使用率": "GPU load",
  "水泵轉速": "Pump speed",
- "水泵 %": "Pump %",
  "處理器": "CPU",
  "顯卡": "GPU",
  "水泵": "Pump",
@@ -221,7 +220,6 @@
  "變紅": "Red at",
  "水泵最高": "Pump max",
  "更新數據": "Update data",
- "關掉就不讀溫度和轉速，螢幕上也不顯示那幾排。": "When off, temperatures and speeds are not read and those rows are hidden.",
  "多久更新一次": "Update every",
  " 秒": " s",
  "時間格式": "Time format",
@@ -243,7 +241,6 @@
  "關於": "About",
  "水冷螢幕 {0} 版": "Cooler LCD {0}",
  "開源軟體，MIT 授權。圖示：Lucide，ISC 授權。和 ASUS 沒有任何關係。": "Open source, MIT license. Icons: Lucide, ISC license. Not affiliated with ASUS.",
- "要移除時，到 Windows 的「設定」裡的「應用程式」，找到「水冷螢幕」。": "To uninstall, open Windows Settings > Apps and find \"Cooler LCD\".",
  "上一個還在放，等一下再加": "Still importing the previous file, try again shortly",
  "正在放進來": "Importing",
  "這支影片打不開。換成 MP4（H.264）再試一次。": "Cannot open this video. Try an MP4 (H.264).",
@@ -290,5 +287,11 @@
  "使用教學": "Guide",
  "安裝 HWiNFO、排版面、副螢幕和常見問題。": "Installing HWiNFO, layouts, second screen and common problems.",
  "打開教學": "Open guide",
- "溫度和水泵的轉速要從 HWiNFO 讀。打開 HWiNFO，設定裡的「Shared Memory Support」要打勾。免費版每 12 小時會自動取消，要再勾一次。": "Temperature and pump speed come from HWiNFO. Open HWiNFO and enable \"Shared Memory Support\". The free edition turns it off every 12 hours, so enable it again."
+ "溫度和水泵的轉速要從 HWiNFO 讀。打開 HWiNFO，設定裡的「Shared Memory Support」要打勾。免費版每 12 小時會自動取消，要再勾一次。": "Temperature and pump speed come from HWiNFO. Open HWiNFO and enable \"Shared Memory Support\". The free edition turns it off every 12 hours, so enable it again.",
+ "（沒在讀）": " (not read)",
+ "要讀哪些": "What to read",
+ "檢查更新出錯：": "Update check failed: ",
+ "總開關。關掉就全部不讀；打開後可以選要讀哪幾項，沒讀的不會顯示在螢幕上。": "Main switch. When off, nothing is read. When on, choose which items to read; the others are hidden from the screen.",
+ "要移除時，到 Windows 的「設定」裡的「應用程式」，找到「Cooler LCD」。": "To uninstall, open Windows Settings > Apps and find \"Cooler LCD\".",
+ "大部分移除好了，下面這個還有程式在用，重新開機後可以自己刪掉：": "Mostly removed. This folder is still in use; you can delete it after a restart:"
 }

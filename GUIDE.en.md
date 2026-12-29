@@ -46,6 +46,8 @@ If the app says it cannot close InfoHub, InfoHub is usually running as administr
 > [!NOTE]
 > In the free edition, Shared Memory Support turns itself off after 12 hours. When the pump shows "N/A", repeat step 3.
 
+You can turn off individual readings: Settings > the five switches under "Update data". Items that are off are not read and not shown.
+
 If HWiNFO shows the pump speed but this app does not, post a screenshot in [Issues](https://github.com/wubenson0419/cooler-lcd/issues).
 
 ## 4. Layout, background, saves
@@ -80,7 +82,7 @@ Open Update and click "Check for updates". When there is a new version, click "U
 
 ## Uninstall
 
-Windows Settings > Apps > Cooler LCD > Uninstall. Saves and imported files are deleted too and cannot be restored.
+Windows Settings > Apps > Cooler LCD > Uninstall. Saves, imported files, shortcuts, the startup entry and both app folders are all deleted and cannot be restored. The installer you downloaded, HWiNFO and other software are left alone.
 
 ---
 

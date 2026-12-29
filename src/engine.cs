@@ -26,7 +26,7 @@ public class Engine {
 
   public void Start() {
     try { if (File.Exists(cfg)) foreach (string l in File.ReadAllLines(cfg)) { int i = l.IndexOf('='), n; if (i < 0) continue; string k = l.Substring(0, i), v = l.Substring(i + 1); bool num = int.TryParse(v, out n);
-      if (k == "slot") { if (Safe(v)) slot = v; } else if (k == "quit") Quits = v == "1"; else if (k == "media") { if (ValidMedia(v)) media = v; } else if (k == "lang") L.Use(v); else if (k == "samples") sampled = v == "1"; else if (num) Set(k, n);} } catch (IOException ex) { Log.Add(L.T("設定讀不了：") + ex.Message); }
+      if (k == "slot") { if (Safe(v)) slot = v; } else if (k == "quit") Quits = v == "1"; else if (k == "media") { if (ValidMedia(v)) media = v; } else if (k == "lang") L.Use(v); else if (k == "samples") sampled = v == "1"; else if (num) Set(k, n);} } catch (Exception ex) { Log.Add(L.T("設定讀不了：") + ex.Message); }
     try { if (File.Exists(scene)) { Scene s = Scene.Parse(File.ReadAllText(scene)); if (s.E.Count > 0) lay = s; } } catch (Exception ex) { Log.Add(L.T("版面讀不了，改用預設：") + ex.Message); }
     Log.Add(L.T("==== 啟動 {0}（每秒 {1} 張）====", Version, fps));
     try { clip = LoadClip(media); } catch (Exception ex) { Log.Add(L.T("背景讀不了，改用預設：") + ex.Message); media = ""; clip = LoadClip(""); }
@@ -38,11 +38,15 @@ public class Engine {
   bool Set(string k, int n) {
     if (k == "fps") fps = In(n, 1, 60); else if (k == "rot") rot = (n / 90 * 90 % 360 + 360) % 360; else if (k == "pumpmax") pumpMax = In(n, 500, 10000);
     else if (k == "light") { n = In(n, 10, 100); if (n != light) reopen = true; light = n; } else if (k == "kb") kb = In(n, 5, 39); else if (k == "quality") quality = In(n, 30, 95);
-    else if (k == "warm") warm = In(n, 30, 110); else if (k == "hot") hot = In(n, 30, 110); else if (k == "every") every = In(n, 500, 10000); else if (k == "data") data = In(n, 0, 1); else if (k == "net") net = In(n, 0, 1); else if (k == "hubkill") { hubkill = In(n, 0, 1); kills = 0; hubfail = false; }
+    else if (k == "warm") warm = In(n, 30, 110); else if (k == "hot") hot = In(n, 30, 110); else if (k == "every") every = In(n, 500, 10000); else if (k == "data") data = In(n, 0, 1); else if (k == "net") net = In(n, 0, 1); else if (k == "r_ct") rCt = n != 0; else if (k == "r_cl") rCl = n != 0; else if (k == "r_gt") rGt = n != 0; else if (k == "r_gl") rGl = n != 0; else if (k == "r_pump") rPump = n != 0; else if (k == "hubkill") { hubkill = In(n, 0, 1); kills = 0; hubfail = false; }
     else if (k == "h12") h12 = n == 1 ? 1 : 0; else if (k == "sec") sec = n == 1 ? 1 : 0; else return false;
     Lcd.Light = light; Render.MaxBytes = kb * 1020; Render.Quality = quality; Render.Warm = warm; Render.Hot = hot; Render.Hour12 = h12 == 1; Render.Seconds = sec == 1; return true;
   }
-  string Values() { return "fps=" + fps + "\nrot=" + rot + "\npumpmax=" + pumpMax + "\nlight=" + light + "\nkb=" + kb + "\nquality=" + quality + "\nwarm=" + warm + "\nhot=" + hot + "\nevery=" + every + "\nh12=" + h12 + "\nsec=" + sec + "\ndata=" + data + "\nnet=" + net + "\nhubkill=" + hubkill + "\n"; }
+  string Values() { return "fps=" + fps + "\nrot=" + rot + "\npumpmax=" + pumpMax + "\nlight=" + light + "\nkb=" + kb + "\nquality=" + quality + "\nwarm=" + warm + "\nhot=" + hot + "\nevery=" + every + "\nh12=" + h12 + "\nsec=" + sec + "\ndata=" + data + "\nnet=" + net + "\nhubkill=" + hubkill + "\nr_ct=" + Bit(rCt) + "\nr_cl=" + Bit(rCl) + "\nr_gt=" + Bit(rGt) + "\nr_gl=" + Bit(rGl) + "\nr_pump=" + Bit(rPump) + "\n"; }
+  static int Bit(bool b) { return b ? 1 : 0; }
+  // 每一項資料各自要不要讀；data 是總開關
+  volatile bool rCt = true, rCl = true, rGt = true, rGl = true, rPump = true;
+  bool Reading(string kind) { return data == 1 && (kind == "cpu_temp" ? rCt : kind == "cpu_load" ? rCl : kind == "gpu_temp" ? rGt : kind == "gpu_load" ? rGl : rPump); }
   volatile int net = 1; public bool Net { get { return net == 1; } } // 自動到 GitHub 看有沒有新版
   public void Stop() { if (!run) return; run = false; redraw.Set(); threads[1].Join(3000); SaveScene(); Log.Add(L.T("==== 結束 ====")); }
   void SaveCfg() { lock (saving) try { Put(cfg, Values() + "slot=" + slot + "\nquit=" + (Quits ? 1 : 0) + "\nmedia=" + media + "\nlang=" + L.Lang + "\nsamples=" + (sampled ? 1 : 0) + "\n"); } catch (Exception ex) { Say(L.T("設定存不起來：") + ex.Message); } }
@@ -79,7 +83,7 @@ public class Engine {
   void Sample(string name, string pic, Scene s) {
     string n = NewName(name), m = "";
     if (pic != "") using (Stream i = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("sample-" + pic)) { if (i == null) return; m = Free(name + ".jpg"); using (FileStream o = File.Create(Path.Combine(assets, m))) i.CopyTo(o); }
-    Stats d = new Stats(); d.GpuOk = true; d.CpuTemp = 62; d.CpuLoad = 17; d.GpuTemp = 48; d.GpuLoad = 9; d.Pump = 2205; d.PumpMax = pumpMax; // 縮圖用的假數字
+    Stats d = new Stats(); d.CpuTemp = 62; d.CpuLoad = 17; d.GpuTemp = 48; d.GpuLoad = 9; d.Pump = 2205; d.PumpMax = pumpMax; // 縮圖用的假數字
     Directory.CreateDirectory(Slots); Put(SlotFile(n), "media=" + m + "\nh12=0\nsec=0\n" + s.ToString());
     using (Bitmap b = Render.Compose(LoadClip(m).Frames[0], DateTime.Now, s, d, null)) File.WriteAllBytes(Path.Combine(Slots, n + ".jpg"), Render.Encode(b, 85, 60000));
   }
@@ -94,10 +98,11 @@ public class Engine {
     if (!ValidMedia(m)) m = "";
     Clip c; try { c = LoadClip(m); } catch (Exception ex) { Say(L.T("這個存檔的背景用不了，先用預設：") + ex.Message); m = ""; c = LoadClip(""); }
     lock (saving) { gen++; slot = n; lay = s; media = m; shown = m; clip = c; }
-    Put(scene, lay.ToString()); SaveCfg(); redraw.Set();
+    lock (saving) Put(scene, lay.ToString()); SaveCfg(); redraw.Set();
   }
   void Reload() { Send("load " + Hello()); SendSlots(); State(); }
-  void Slot(string cmd, string arg) {
+  void Slot(string cmd, string arg) { lock (saving) SlotDo(cmd, arg); } // 自動儲存也用這把鎖：不然改名或刪除的當下，舊檔可能又被寫回來
+  void SlotDo(string cmd, string arg) {
     try {
       dirty = true; SaveScene(); // 換走之前，先把現在的存好
       if (cmd == "use") Use(arg);
@@ -109,7 +114,7 @@ public class Engine {
         foreach (string x in new[] { ".txt", ".jpg" }) if (File.Exists(Path.Combine(Slots, arg + x))) File.Move(Path.Combine(Slots, arg + x), Path.Combine(bin, stamp + arg + x));
         if (arg == slot) Use(Names()[0]); Send("dropped " + arg);
       }
-      else if (cmd == "back") { string bin = Path.Combine(Slots, "trash"); if (!Directory.Exists(bin)) return; string f = Directory.GetFiles(bin, "* " + arg + ".txt").OrderBy(x => x).LastOrDefault(); if (f == null) return; string n = NewName(arg); File.Move(f, SlotFile(n)); string j = Path.ChangeExtension(f, ".jpg"); if (File.Exists(j) && !File.Exists(Path.Combine(Slots, n + ".jpg"))) File.Move(j, Path.Combine(Slots, n + ".jpg")); }
+      else if (cmd == "back") { string bin = Path.Combine(Slots, "trash"); if (!Directory.Exists(bin)) return; string f = Directory.GetFiles(bin, "* " + arg + ".txt").Where(x => Path.GetFileNameWithoutExtension(x).Substring(20) == arg).OrderBy(x => x).LastOrDefault(); if (f == null) return; string n = NewName(arg); File.Move(f, SlotFile(n)); string j = Path.ChangeExtension(f, ".jpg"); if (File.Exists(j) && !File.Exists(Path.Combine(Slots, n + ".jpg"))) File.Move(j, Path.Combine(Slots, n + ".jpg")); }
       Reload();
     } catch (Exception ex) { Say(L.T("存檔沒有成功：") + ex.Message); Reload(); }
   }
@@ -118,7 +123,8 @@ public class Engine {
   static bool Safe(string n) { return n == Path.GetFileName(n) && n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0; }
   static bool IsScreen(string n) { return System.Text.RegularExpressions.Regex.IsMatch(n, "^screen:[A-Za-z0-9]+$"); }
   static bool ValidMedia(string n) { return IsScreen(n) || Safe(n); }
-  Clip LoadClip(string n) { if (n == "") return Render.LoadPack(Demo.Open()); if (IsScreen(n)) { Clip s = new Clip(); s.Screen = n.Substring(7); s.Frames.Add(Grab.Shot(s.Screen)); s.Delays.Add(33); return s; } string f = Path.Combine(assets, n); return n.EndsWith(".bin") ? Render.LoadPack(f) : Render.LoadImage(f); }
+  static readonly Lazy<Clip> demo = new Lazy<Clip>(() => Render.LoadPack(Demo.Open())); // 要算一兩秒，只算一次
+  Clip LoadClip(string n) { if (n == "") return demo.Value; if (IsScreen(n)) { Clip s = new Clip(); s.Screen = n.Substring(7); s.Frames.Add(Grab.Shot(s.Screen)); s.Delays.Add(33); return s; } string f = Path.Combine(assets, n); return n.EndsWith(".bin") ? Render.LoadPack(f) : Render.LoadImage(f); }
   void Media(string n) {
     if (!ValidMedia(n)) return;
     int at = gen; Thread t = new Thread(() => { Send(L.T("job 正在換背景")); try { Clip c = LoadClip(n); lock (saving) { if (at != gen) return; clip = c; media = n; shown = n; } SaveCfg(); dirtyAt = DateTime.UtcNow; dirty = true; redraw.Set(); } catch (Exception ex) { Say(L.T("這個背景用不了：") + ex.Message); } Send("job "); State(); }); t.IsBackground = true; t.Start();
@@ -136,8 +142,8 @@ public class Engine {
       else if (cmd == "done") {
         if (pack != null) { if (frames == 0) throw new Exception(L.T("影片裡沒有畫面")); pack.Flush(); up.Position = 0; pack.Write(frames); pack.Flush(); }
         EndUp(); string n = Free(upKind == "vid" ? Path.GetFileNameWithoutExtension(upName) + ".bin" : upName);
-        if (upKind == "img") using (Image im = Image.FromFile(tmp)) { }
-        File.Move(tmp, Path.Combine(assets, n)); if (upKind == "img") Send("img " + n); else Send("bg " + n);
+        if (upKind != "vid") { if (n.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException(); using (Image im = Image.FromFile(tmp)) { } }
+        File.Move(tmp, Path.Combine(assets, n)); Render.PicsChanged(); if (upKind == "img") Send("img " + n); else Send("bg " + n);
       }
     } catch (Exception ex) { EndUp(); Send("job "); Say(ex is OutOfMemoryException || ex is ArgumentException ? L.T("這個檔案不是能用的圖片。") : L.T("檔案放不進來：") + ex.Message); }
   }
@@ -148,12 +154,12 @@ public class Engine {
     try {
       gen++; if (media == n) { lock (saving) { clip = LoadClip(""); media = ""; shown = ""; } SaveCfg(); dirtyAt = DateTime.UtcNow; dirty = true; redraw.Set(); Send("load " + Hello()); }
       Directory.CreateDirectory(bin); string to = Path.Combine(bin, n); if (File.Exists(to)) File.Move(to, Path.Combine(bin, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff ") + n));
-      File.Move(f, to); Send("removed " + n); State();
+      File.Move(f, to); Render.PicsChanged(); Send("removed " + n); State();
     } catch (Exception ex) { Say(L.T("拿不掉：") + ex.Message); }
   }
   void Restore(string n) {
     string from = Path.Combine(assets, "trash", n), to = Path.Combine(assets, n); if (!Safe(n) || !File.Exists(from) || File.Exists(to)) return;
-    try { File.Move(from, to); State(); } catch (Exception ex) { Say(L.T("復原不了：") + ex.Message); }
+    try { File.Move(from, to); Render.PicsChanged(); State(); } catch (Exception ex) { Say(L.T("復原不了：") + ex.Message); }
   }
 
   // ---- 介面 ----
@@ -171,7 +177,7 @@ public class Engine {
     else if (c == "up" || c == "part" || c == "done" || c == "stop") Upload(c, a);
     else if (c == "set") { int j = a.IndexOf(' '); if (j > 0 && int.TryParse(a.Substring(j + 1), out n) && Set(a.Substring(0, j), n)) { SaveCfg(); if (a.StartsWith("h12 ") || a.StartsWith("sec ")) { dirtyAt = DateTime.UtcNow; dirty = true; } redraw.Set(); State(); } }
     else if (c == "lang") { L.Use(a); SaveCfg(); Send("lang " + L.Lang); }
-    else if (c == "defaults") { foreach (string l in "fps=10 pumpmax=2900 light=100 kb=10 quality=88 warm=75 hot=85 every=1500 h12=0 sec=0 data=1".Split(' ')) { string[] p = l.Split('='); Set(p[0], int.Parse(p[1])); } SaveCfg(); redraw.Set(); State(); }
+    else if (c == "defaults") { foreach (string l in "fps=10 pumpmax=2900 light=100 kb=10 quality=88 warm=75 hot=85 every=1500 h12=0 sec=0 data=1 r_ct=1 r_cl=1 r_gt=1 r_gl=1 r_pump=1".Split(' ')) { string[] p = l.Split('='); Set(p[0], int.Parse(p[1])); } SaveCfg(); redraw.Set(); State(); }
     else if (c == "quit") { Quits = a == "1"; SaveCfg(); State(); }
     else if (c == "auto") { try { SetAuto(a == "1"); } catch (Exception ex) { Say(L.T("開機自動執行改不了：") + ex.Message); } State(); }
     else if (c == "log") try { using (Process.Start(new ProcessStartInfo(Log.File_) { UseShellExecute = true })) { } } catch (Exception ex) { Say(L.T("紀錄打不開：") + ex.Message); }
@@ -185,7 +191,7 @@ public class Engine {
     Stats s = st; string[] list = new string[0]; try { list = Directory.GetFiles(assets).Select(Path.GetFileName).ToArray(); } catch (IOException) { }
     string mode = hub ? "hub" : paused ? "paused" : how == 0 ? "on" : how == 1 ? "find" : "off";
     Send("state {\"mode\":" + J(mode) + ",\"why\":" + J(why) + ",\"real\":" + real + "," + string.Join(",", Values().Trim().Split('\n').Select(l => "\"" + l.Replace("=", "\":"))) + ",\"lang\":" + J(L.Lang) + ",\"upd\":" + J(Online.State) + ",\"updat\":" + J(Online.When) + ",\"hubfail\":" + (hubfail ? 1 : 0) + ",\"size\":" + (bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + ",\"quit\":" + (Quits ? 1 : 0) + ",\"auto\":" + (GetAuto() ? 1 : 0) + ",\"media\":" + J(media) + ",\"files\":[" + string.Join(",", list.Select(J)) + "],\"screens\":[" + string.Join(",", System.Windows.Forms.Screen.AllScreens.Select(x => "{\"n\":" + J("screen:" + Grab.Name(x)) + ",\"w\":" + x.Bounds.Width + ",\"h\":" + x.Bounds.Height + ",\"main\":" + (x.Primary ? 1 : 0) + "}")) + "],\"update\":" + J(update)
-      + ",\"ct\":" + s.CpuTemp + ",\"cl\":" + s.CpuLoad + ",\"gt\":" + (s.GpuOk ? s.GpuTemp : -1) + ",\"gl\":" + (s.GpuOk ? s.GpuLoad : -1) + ",\"pump\":" + s.Pump + ",\"pumpmax\":" + s.PumpMax + ",\"tfrom\":" + J(Sensors.TempFrom) + ",\"pfrom\":" + J(Sensors.PumpFrom) + "}");
+      + ",\"ct\":" + s.CpuTemp + ",\"cl\":" + s.CpuLoad + ",\"gt\":" + s.GpuTemp + ",\"gl\":" + s.GpuLoad + ",\"pump\":" + s.Pump + ",\"pumpmax\":" + s.PumpMax + ",\"tfrom\":" + J(Sensors.TempFrom) + ",\"pfrom\":" + J(Sensors.PumpFrom) + "}");
   }
   public string Tip { get { return hub ? L.T("先讓給 InfoHub") : paused ? L.T("暫停中") : how == 0 ? L.T("正在播放") : L.T("找不到水冷螢幕"); } }
 
@@ -210,13 +216,17 @@ public class Engine {
       catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception ex) { Log.Add(L.T("InfoHub 關不掉：") + ex.Message); }
   }
   void Watchdog() { int k = 0; string seen = ""; while (run) { for (int i = 0; i < 10 && run; i++) { Thread.Sleep(100); if (dirty && (DateTime.UtcNow - dirtyAt).TotalMilliseconds > 400) SaveScene(); } try { if (++k % 3 == 0) Busy(); if (k % 5 == 1 || Online.State != seen) { string was = seen + update; seen = Online.State; update = NewVersion(); if (was != seen + update) State(); } if (watch) State(); } catch (Exception ex) { Log.Add(L.T("檢查時出錯：") + ex.Message); } } }
+  string Wanted() { return data + "" + Bit(rCt) + Bit(rCl) + Bit(rGt) + Bit(rGl) + Bit(rPump); }
   void SensorLoop() {
     string src = "";
     while (run) {
-      if (data == 0) { st = new Stats(); src = ""; Thread.Sleep(200); continue; } // 關掉就完全不讀
-      try { Stats n = new Stats(); n.PumpMax = pumpMax; n.GpuOk = Gpu.Read(out n.GpuTemp, out n.GpuLoad); n.CpuLoad = Sensors.CpuLoad(); Sensors.Read(n); st = n; string now = L.T("來源：溫度={0} 水泵={1}", Sensors.TempFrom, Sensors.PumpFrom); if (now != src) { src = now; Log.Add(now); } }
-      catch (Exception ex) { if (src != ex.Message) { src = ex.Message; Log.Add(L.T("讀溫度出錯：") + ex.Message); } }
-      for (int k = 0; k < every / 100 && run; k++) Thread.Sleep(100);
+      string want = Wanted();
+      if (data == 0) st = new Stats(); // 關掉就完全不讀
+      else try {
+        Stats n = new Stats(); n.PumpMax = pumpMax; Gpu.Read(n, rGt, rGl); if (rCl) n.CpuLoad = Sensors.CpuLoad(); Sensors.Read(n, rCt, rPump); st = n;
+        string now = L.T("來源：溫度={0} 水泵={1}", Sensors.TempFrom, Sensors.PumpFrom); if (now != src) { src = now; Log.Add(now); }
+      } catch (Exception ex) { if (src != ex.Message) { src = ex.Message; Log.Add(L.T("讀溫度出錯：") + ex.Message); } }
+      for (int k = 0; k < every / 100 && run && want == Wanted(); k++) Thread.Sleep(100); // 開關一改就馬上重讀
     }
   }
   // 視窗裡的預覽。跟螢幕畫的是同一段程式，所以看起來一樣
@@ -227,7 +237,7 @@ public class Engine {
       try {
         Clip c = clip; if (c != cur) { cur = c; i = 0; due = sw.Elapsed.TotalMilliseconds; } double t = sw.Elapsed.TotalMilliseconds; if (t - due > 3000) due = t; while (due < t) { due += cur.Delays[i]; i = (i + 1) % cur.Frames.Count; }
         if (cur.Screen != null) { i = 0; cur.Frames[0] = Grab.Shot(cur.Screen); }
-        Scene s = Render.Bare(data == 1 ? lay : Render.NoData(lay), cur); List<RectangleF> box = new List<RectangleF>(); byte[] j; using (Bitmap b = Render.Compose(cur.Frames[i], DateTime.Now, s, st, box)) j = Render.Encode(b, 88, int.MaxValue);
+        Scene s = Render.Bare(Render.Hide(lay, Reading), cur); List<RectangleF> box = new List<RectangleF>(); byte[] j; using (Bitmap b = Render.Compose(cur.Frames[i], DateTime.Now, s, st, box)) j = Render.Encode(b, 88, int.MaxValue);
         Send("frame " + string.Join(";", box.Select((r, n) => string.Format(CultureInfo.InvariantCulture, "{0:0.#},{1:0.#},{2:0.#},{3:0.#},{4:0.#},{5:0.#}", r.X, r.Y, r.Width, r.Height, s.E[n].X, s.E[n].Y))) + "|" + Convert.ToBase64String(j));
         Thread.Sleep(30); redraw.WaitOne(60);
       } catch (Exception ex) { Log.Add(L.T("預覽出錯：") + ex.Message); Thread.Sleep(1000); }
@@ -250,7 +260,7 @@ public class Engine {
         if (t0 - due > 3000) due = t0;
         while (t0 + 5 >= due) { i = (i + 1) % cur.Frames.Count; due += cur.Delays[i]; }
         if (cur.Screen != null) { i = 0; cur.Frames[0] = Grab.Shot(cur.Screen); }
-        byte[] j = Render.Frame(cur.Frames[i], DateTime.Now, Render.Bare(data == 1 ? lay : Render.NoData(lay), cur), st, rot); double t1 = sw.Elapsed.TotalMilliseconds; bytes = j.Length;
+        byte[] j = Render.Frame(cur.Frames[i], DateTime.Now, Render.Bare(Render.Hide(lay, Reading), cur), st, rot); double t1 = sw.Elapsed.TotalMilliseconds; bytes = j.Length;
         if (!Lcd.SendJpeg(j)) { Log.Add(L.T("傳送失敗，代碼 {0}，馬上重連", Lcd.LastError)); Lcd.Close(); fails++; Thread.Sleep(20); next = sw.Elapsed.TotalMilliseconds; continue; }
         double t2 = sw.Elapsed.TotalMilliseconds; if (last >= 0 && t2 - last > 700 + 1000.0 / fps) Log.Add(L.T("畫面停頓 {0} 毫秒（畫圖 {1}、傳送 {2}）", (int)(t2 - last), (int)(t1 - t0), (int)(t2 - t1))); last = t2; how = 0; bad = "";
         sent++; if (t2 - mark >= 2000) { real = (int)Math.Round(sent * 1000.0 / (t2 - mark)); sent = 0; mark = t2; }

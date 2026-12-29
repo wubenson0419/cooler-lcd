@@ -34,8 +34,8 @@ public static class Online {
       lock (gate) { found = v; url = u; hash = h; } s = v == null ? "none" : "ok"; wait = 360;
     } catch (WebException e) {
       HttpWebResponse r = e.Response as HttpWebResponse;
-      if (r != null && r.StatusCode == HttpStatusCode.NotFound) { s = "none"; wait = 360; lock (gate) found = null; }
-    } catch (Exception) { }
+      if (r == null || r.StatusCode != HttpStatusCode.NotFound) Log.Add(L.T("檢查更新出錯：") + e.Message); else { s = "none"; wait = 360; lock (gate) found = null; }
+    } catch (Exception e) { Log.Add(L.T("檢查更新出錯：") + e.Message); }
     lock (gate) { When = DateTime.Now.ToString("HH:mm"); State = s; busy = false; next = DateTime.UtcNow.AddMinutes(wait); }
   }
   // 沒有核對碼、網址不是這個儲存庫的，一律當作沒有

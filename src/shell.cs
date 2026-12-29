@@ -23,14 +23,12 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Cooler LCD")]
 [assembly: AssemblyProduct("CoolerLCD")]
-[assembly: AssemblyVersion("1.2.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
+[assembly: AssemblyInformationalVersion("1.3.0")]
 
 static class Native {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
-    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr w);
-    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr w, int what, ref int v, int size);
     [DllImport("user32.dll")] public static extern int GetSystemMetrics(int what);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -42,26 +40,9 @@ static class Native {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterWindowMessage(string name);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, int msg, IntPtr a, IntPtr b);
     [DllImport("user32.dll")] public static extern uint SendInput(uint n, byte[] inputs, int size);
-    [StructLayout(LayoutKind.Sequential)] public struct RawDevice { public ushort Page, Usage; public uint Flags; public IntPtr Window; }
-    [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterRawInputDevices(RawDevice[] d, uint n, uint size);
-    [DllImport("user32.dll")] public static extern uint GetRawInputData(IntPtr raw, uint what, byte[] data, ref uint size, uint head);
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] public static extern void SHCreateItemFromParsingName(string name, IntPtr ctx, [MarshalAs(UnmanagedType.LPStruct)] Guid id, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
-    [StructLayout(LayoutKind.Sequential)] public struct Size2 { public int W, H; }
-    [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    public interface IShellItemImageFactory { [PreserveSig] int GetImage(Size2 size, int flags, out IntPtr bitmap); }
-    [StructLayout(LayoutKind.Sequential)] public struct BitmapInfo { public int Size, W, H; public short Planes, Bits; public int Compression, ImageSize, Xppm, Yppm, Used, Important, Pad; }
-    [StructLayout(LayoutKind.Sequential)] public struct BitmapHead { public int Type, W, H, Stride; public short Planes, Bits; public IntPtr Data; }
-    [DllImport("gdi32.dll")] public static extern int GetObject(IntPtr h, int n, out BitmapHead b);
-    [DllImport("gdi32.dll")] public static extern int GetDIBits(IntPtr dc, IntPtr bmp, uint start, uint lines, byte[] bits, ref BitmapInfo info, uint usage);
-    [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr h);
-    [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr w);
-    [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr w, IntPtr dc);
 }
 
-static class Com {                                     // 用名字呼叫 Windows 內建元件
-    public static object New(string id) { return Activator.CreateInstance(Type.GetTypeFromProgID(id, true)); }
-    public static object Call(object o, string name, params object[] a) { return o.GetType().InvokeMember(name, BindingFlags.InvokeMethod, null, o, a); }
-    public static object Get(object o, string name) { return o.GetType().InvokeMember(name, BindingFlags.GetProperty, null, o, null); }
+static class Com {
     public static T Sta<T>(Func<T> f) {                // 檔案總管的元件和選檔案視窗都要在這種執行緒裡用
         T r = default(T); Exception bad = null;
         var t = new Thread(() => { try { r = f(); } catch (Exception e) { bad = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e; } });
@@ -171,6 +152,9 @@ class Window : Form {
 
 static class AutoStart {
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "CoolerLCD";
+    public static void Forget() {                      // 移除時用：連工作管理員記的「啟用／停用」也拿掉
+        foreach (var at in new[] { Key, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" }) using (var k = Registry.CurrentUser.OpenSubKey(at, true)) if (k != null) k.DeleteValue(Name, false);
+    }
     public static bool On {
         get { using (var k = Registry.CurrentUser.OpenSubKey(Key)) return k != null && k.GetValue(Name) != null; }
         set { using (var k = Registry.CurrentUser.CreateSubKey(Key)) if (value) k.SetValue(Name, "\"" + Setup.Exe + "\" /hide"); else k.DeleteValue(Name, false); }
@@ -226,7 +210,10 @@ static partial class Setup {
         Link(Menu); if (desk) Link(Desk); if (File.Exists(Pinned)) Link(Pinned); SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); if (auto != null) AutoStart.On = auto.Value; Note();
         using (Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = true, WorkingDirectory = Home })) { }
     }
-    public static void Quiet() { Install(File.Exists(Desk), null); }   // 從軟體裡按更新
+    public static void Quiet() {
+        try { Install(File.Exists(Desk), null); }
+        catch (Exception) { if (File.Exists(Exe)) using (Process.Start(new ProcessStartInfo(Exe, "/hide") { UseShellExecute = true, WorkingDirectory = Home })) { } throw; }   // 換不成就把原本的開回來，水冷螢幕才不會空著
+    }   // 從軟體裡按更新
     public static void Clean() { new Thread(() => { Thread.Sleep(5000); try { File.Delete(Exe + ".old"); } catch (Exception) { } }) { IsBackground = true }.Start(); }
     public static void Remove() {
         using (var f = Box(L.T("移除水冷螢幕"), 340)) {
@@ -234,10 +221,36 @@ static partial class Setup {
             f.Controls.Add(new Label { Text = L.T("• 軟體，還有桌面和開始選單的圖示\n• 排好的畫面、放進來的圖片和影片\n• 開機自動執行"), Bounds = new Rectangle(74, 200, 350, 70) });
             var yes = Btn(f, L.T("全部移除"), 40, 276, 260, 0); var no = Btn(f, L.T("取消"), 312, 276, 108, 1); yes.DialogResult = DialogResult.OK; no.DialogResult = DialogResult.Cancel; f.CancelButton = no; f.ActiveControl = no; if (f.ShowDialog() != DialogResult.OK) return;
         }
-        EndAll(); AutoStart.On = false; File.Delete(Menu); File.Delete(Desk); Registry.CurrentUser.DeleteSubKeyTree(Key, false);
-        MessageBox.Show(L.T("移除好了。"), L.T("水冷螢幕"));
-        var again = string.Join(" & ", new[] { Home, Data }.Select(d => "rd /s /q \"" + d + "\" 2>nul")) + " & (if not exist \"" + Home + "\" if not exist \"" + Data + "\" exit)";   // 執行中的程式刪不掉自己，請 Windows 過一下再刪
-        using (Process.Start(new ProcessStartInfo("cmd.exe", "/c " + string.Join(" & ", Enumerable.Repeat("ping -n 2 127.0.0.1 >nul & " + again, 15))) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() })) { }
+        string left = Erase();
+        MessageBox.Show(left == "" ? L.T("移除好了。") : L.T("大部分移除好了，下面這個還有程式在用，重新開機後可以自己刪掉：") + "\n" + left, L.T("水冷螢幕"));
+        if (!Here) return;
+        // 執行中的程式刪不掉自己：等這裡結束後，請 Windows 刪掉剩下的自己和空資料夾。rd 不加 /s，裡面有別的東西就不會刪
+        string once = "ping -n 2 127.0.0.1 >nul & del /f /q \"%LCD_HOME%\\CoolerLCD.exe*\" \"%LCD_HOME%\\icon-*.ico\" 2>nul & rd \"%LCD_HOME%\" 2>nul & (if not exist \"%LCD_HOME%\" exit)";
+        var go = new ProcessStartInfo("cmd.exe", "/c " + string.Join(" & ", Enumerable.Repeat(once, 15))) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() }; go.EnvironmentVariables["LCD_HOME"] = Home; using (Process.Start(go)) { }
+    }
+    // 只動自己的東西：兩個自己的資料夾、三個指到自己的捷徑、自己名字的登錄資料。回傳刪不掉的資料夾
+    static string Erase() {
+        EndAll(); AutoStart.Forget(); foreach (var l in new[] { Menu, Desk, Pinned }) if (Ours(l)) try { File.Delete(l); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        Registry.CurrentUser.DeleteSubKeyTree(Key, false);
+        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); if (root == "" || !Path.IsPathRooted(root)) return "";   // 不知道位置就什麼都不刪
+        for (int i = 0; i < 20 && Directory.Exists(Data); i++) { if (i > 0) Thread.Sleep(500); Wipe(Data, null); }   // 視窗元件要幾秒才會完全結束
+        for (int i = 0; i < 6 && !Wipe(Home, Here ? Exe : null); i++) Thread.Sleep(500);
+        SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); return Directory.Exists(Data) ? Data : "";
+    }
+    static bool Ours(string link) {                    // 同名但指到別的程式的捷徑不是我們的
+        try { if (!File.Exists(link)) return false; byte[] b = File.ReadAllBytes(link); return Has(b, System.Text.Encoding.Unicode.GetBytes("CoolerLCD.exe")) || Has(b, System.Text.Encoding.ASCII.GetBytes("CoolerLCD.exe")); } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+    }
+    static bool Has(byte[] b, byte[] x) { for (int i = 0; i + x.Length <= b.Length; i++) { int k = 0; while (k < x.Length && b[i + k] == x[k]) k++; if (k == x.Length) return true; } return false; }
+    // 整個資料夾刪掉。碰到連到別處的捷徑資料夾只拆掉連結，不進去刪裡面。except：正在執行的自己，先留著
+    static bool Wipe(string dir, string except) {
+        bool all = true; if (!Directory.Exists(dir)) return true;
+        try {
+            if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) { Directory.Delete(dir, false); return true; }
+            foreach (var d in Directory.GetDirectories(dir)) all &= Wipe(d, except);
+            foreach (var f in Directory.GetFiles(dir)) { if (f.Equals(except, StringComparison.OrdinalIgnoreCase)) continue; try { if ((File.GetAttributes(f) & FileAttributes.ReparsePoint) == 0) File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); } catch (IOException) { all = false; } catch (UnauthorizedAccessException) { all = false; } }
+            if (all && (except == null || !File.Exists(except) || !Path.GetDirectoryName(except).Equals(dir, StringComparison.OrdinalIgnoreCase))) Directory.Delete(dir, false);
+        } catch (IOException) { all = false; } catch (UnauthorizedAccessException) { all = false; }
+        return all;
     }
     static Form Box(string title, int high) {          // 安裝和移除共用的小視窗
         var f = new Form { Text = title, Icon = Program.Icon, FormBorderStyle = FormBorderStyle.FixedSingle, MaximizeBox = false, StartPosition = FormStartPosition.CenterScreen, AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new Size(460, high), Font = new Font("Microsoft JhengHei UI", 10.5f) };
