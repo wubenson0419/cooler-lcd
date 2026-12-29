@@ -17,7 +17,7 @@
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 .els{list-style:none;margin:0 0 16px;padding:0;border-bottom:1px solid var(--line)}.els li{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}
 .els button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:0 8px;min-height:47px;border-radius:0}.els button:hover{background:var(--hover)!important}.els svg{flex:none;width:20px;height:20px;color:var(--soft)}.els span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.els .off span{color:var(--soft)}.els .sw{margin-right:4px}
-.sl{display:grid;grid-template-columns:5em minmax(0,1fr) 4em;gap:12px;align-items:center;min-height:40px}.sl input{width:100%}.sl output{text-align:right;font-variant-numeric:tabular-nums}.sl label{color:var(--soft)}
+.sl{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4em;gap:12px;align-items:center;min-height:40px}.sl input{width:100%}.sl output{text-align:right;font-variant-numeric:tabular-nums}.sl label{color:var(--soft)}
 .xy{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.xy label{display:flex;align-items:center;gap:8px;color:var(--soft)}.xy input{width:84px;color:var(--ink)}
 input[type=number]{appearance:textfield}input::-webkit-inner-spin-button{appearance:none}
 .q select,.q input[type=text]{width:100%}.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}.cards.three .card[aria-checked=true]{padding-right:16px}.cards.three .card[aria-checked=true]::after{display:none}
@@ -34,7 +34,7 @@ input[type=number]{appearance:textfield}input::-webkit-inner-spin-button{appeara
 .grid .del{position:absolute;right:8px;bottom:8px;width:36px;height:36px;min-height:0;padding:8px}.grid .del svg{width:18px;height:18px}
 /* 設定：兩欄等高，下面一整排；每一列的名字、拉桿、數字都對在同一條線上 */
 .cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:1040px;margin:0 auto}.cfg>.panel{margin:0}.cfg>.all{grid-column:1/-1}
-.cfg .sl{grid-template-columns:5em minmax(0,1fr) 6.5em;min-height:44px}.cfg .sl output{white-space:nowrap}
+.cfg .sl{grid-template-columns:5.6em minmax(0,1fr) 6.5em;min-height:44px}.cfg .sl output{white-space:nowrap}
 .cfg .set{min-height:64px;padding:8px 0;border-top:1px solid var(--line)}.cfg h2+.set,.cfg h2+.sl{border-top:0}
 .cfg .note{margin:12px 0 0;max-width:none}
 @media (max-width:900px){.cfg{grid-template-columns:minmax(0,1fr)}}
@@ -188,7 +188,8 @@ const PAGES={
   info(){const n=(v,u)=>v>=0?v+u:st.data===0?tr('沒在讀'):tr('讀不到'),row=(a,b,pct)=>el('div',{},el('dt',{},a),el('dd',{},b),pct>=0?el('div',{class:'fill'+(pct>90?' full':'')},el('i',{style:`width:${Math.min(100,pct)}%`})):null),card=(t,...k)=>el('div',{class:'panel'},el('h2',{},t),el('dl',{class:'stat'},k)),pp=st.pump>=0?Math.min(100,Math.round(100*st.pump/st.pumpmax)):-1;
     return[el('div',{id:'v-info'},card(tr('螢幕'),row(tr('大小'),'320 x 320'),row(tr('亮度'),st.light+'%'),row(tr('流暢度'),tr('每秒 {0} 張',st.real||st.fps)),row(tr('每張畫面'),st.size+' KB')),card(tr('處理器'),row(tr('溫度'),n(st.ct,' °C'),st.ct),row(tr('使用率'),n(st.cl,'%'),st.cl)),card(tr('顯卡'),row(tr('溫度'),n(st.gt,' °C'),st.gt),row(tr('使用率'),n(st.gl,'%'),st.gl)),card(tr('水泵'),row(tr('轉速'),n(st.pump,' RPM'),pp),row(tr('最高大約'),st.pumpmax+' RPM')),
       st.data!==0&&(st.ct<0||st.pump<0)?el('p',{class:'note wide'},tr('溫度和水泵的轉速要從 HWiNFO 讀。打開 HWiNFO，設定裡的「Shared Memory Support」要打勾。')):null,el('div',{class:'panel wide'},el('h2',{},tr('紀錄')),el('p',{class:'note'},tr('畫面停頓、斷線都會寫在裡面。只存在這台電腦。')),el('div',{class:'row',style:'margin:16px 0 0'},btn('file',tr('打開紀錄'),()=>tell('log')))))]},
-  update(){const u=st.update;return[el('div',{class:'panel'},el('h2',{},tr('電腦軟體')),el('p',{class:'lead',style:'margin:0;color:var(--soft)'},u?tr('現在是 {0} 版，有新版 {1}。',version,u):tr('現在是 {0} 版，沒有更新的版本。',version)),el('p',{class:'note'},u?tr('更新時畫面會停幾秒，排好的東西都會留著。'):tr('新的安裝檔放到原本那個位置，這裡就會看到。')),u?el('div',{class:'row',style:'margin:16px 0 0'},btn('download',tr('更新到 {0}',u),()=>tell('update'),'main')):null)]},
+  update(){const u=st.update,c=st.upd=='check';return[el('div',{class:'panel'},el('h2',{},tr('電腦軟體')),el('p',{class:'lead',style:'margin:0;color:var(--soft)'},u?tr('現在是 {0} 版，有新版 {1}。',version,u):c?tr('正在檢查'):st.upd=='ok'?tr('現在是 {0} 版，沒有更新的版本。',version):tr('現在是 {0} 版。',version)),el('p',{class:'note'},u?tr('從 GitHub 下載，核對過才安裝。更新時畫面會停幾秒，排好的東西都會留著。'):st.upd=='fail'?tr('連不上 GitHub，晚一點再試。'):st.upd=='none'?tr('GitHub 上還沒有可以用的發行版。'):tr('新版會從 GitHub 來，按了更新才會安裝。')),el('div',{class:'row',style:'margin:16px 0 0'},u?btn('download',tr('更新到 {0}',u),()=>tell('update'),'main'):btn('',tr('檢查更新'),()=>tell('check')))),
+    el('div',{class:'panel'},el('div',{class:'set'},el('div',{},tr('自動檢查更新'),el('p',{},tr('每 6 小時到 GitHub 看有沒有新版。只看，不會自己安裝。'))),sw(!!st.net,tr('自動檢查更新'),v=>tell('set net '+ +v))))]},
   set(){const line=(t,s,c)=>el('div',{class:'set'},el('div',{},t,el('p',{},s)),c),pickOne=(name,v,o,cmd)=>el('select',{'aria-label':name,onchange:e=>tell(cmd+' '+e.target.value)},o.map(([a,b])=>el('option',{value:a,selected:String(a)==String(v)},b))),
     num=(name,key,min,max,unit,step=1,show=v=>v)=>{const o=el('output',{},show(st[key]??min)+unit),i=el('input',{type:'range',min,max,step,value:st[key]??min,'aria-label':name,oninput:()=>o.textContent=show(+i.value)+unit,onchange:()=>{tell(`set ${key} ${i.value}`);i.blur()}});return el('div',{class:'sl'},el('label',{},name),i,o)},
     note=t=>el('p',{class:'note'},t),panel=(t,...k)=>el('div',{class:'panel'},el('h2',{},t),k);
@@ -229,7 +230,7 @@ function got(t){const i=t.indexOf(' '),c=i<0?t:t.slice(0,i),a=i<0?'':t.slice(i+1
   else if(c=='removed')removed(a);
   else if(c=='dropped')toast(tr('「{0}」拿掉了',a),()=>tell('back '+a));
   else if(c=='state'){const s=JSON.parse(a);if(waitBg!=null&&s.media!=waitBg)s.media=waitBg;st=s;if(!now)keep();const[k,icon,x]={on:['on','check',tr('正在播放')],paused:['','pause',tr('暫停中')],find:['','unplug',tr('正在找螢幕')],off:['off','circle-alert',tr('找不到水冷螢幕')],hub:['low','triangle-alert',tr('先讓給 InfoHub')]}[s.mode];const e=$('#state');e.className='st '+k;e.innerHTML=svg(icon);e.append(x);
-    $('#views [data-view=update]').classList.toggle('new',!!s.update);const m=JSON.stringify([s.lang,s.screens,s.mode,s.media,s.files,s.update,s.fps,s.rot,s.auto,s.quit,s.light,s.kb,s.quality,s.warm,s.hot,s.pumpmax,s.every,s.data,s.h12,s.sec,view=='set'||view=='home'?s.real:0,view=='info'||view=='home'?[s.ct,s.cl,s.gt,s.gl,s.pump,s.size]:0]);if(m!=old){old=m;if(!(view=='edit')&&!document.activeElement?.matches('#right :is(select,input[type=range],input[type=number],input[type=text])'))right()}}
+    $('#views [data-view=update]').classList.toggle('new',!!s.update);const m=JSON.stringify([s.lang,s.screens,s.mode,s.media,s.files,s.update,s.upd,s.net,s.fps,s.rot,s.auto,s.quit,s.light,s.kb,s.quality,s.warm,s.hot,s.pumpmax,s.every,s.data,s.h12,s.sec,view=='set'||view=='home'?s.real:0,view=='info'||view=='home'?[s.ct,s.cl,s.gt,s.gl,s.pump,s.size]:0]);if(m!=old){old=m;if(!(view=='edit')&&!document.activeElement?.matches('#right :is(select,input[type=range],input[type=number],input[type=text])'))right()}}
   else if(c=='bg'){useBg(a)}
   else if(c=='img')add({kind:'image',text:a,size:100}),go2();
   else if(c=='lang'){location.hash='#own/'+a;location.reload()}

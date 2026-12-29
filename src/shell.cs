@@ -23,8 +23,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Cooler LCD")]
 [assembly: AssemblyProduct("CoolerLCD")]
-[assembly: AssemblyVersion("1.0.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
+[assembly: AssemblyInformationalVersion("1.1.0")]
 
 static class Native {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
@@ -182,17 +182,19 @@ static partial class Setup {
     static partial void BeforeFirstRun();   // 給分支版本掛自己的安裝步驟用
     public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CoolerLCD"), Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "CoolerLCD"), Exe = Path.Combine(Home, "CoolerLCD.exe");
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenCoolerLCD";
-    static readonly string Desk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Cooler LCD.lnk"), Menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Cooler LCD.lnk"), From = Path.Combine(Data, "installer-path.txt");
+    static readonly string Desk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Cooler LCD.lnk"), Menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Cooler LCD.lnk");
     public static bool Here { get { return Application.ExecutablePath.Equals(Exe, StringComparison.OrdinalIgnoreCase); } }
     static Version VersionOf(string f) { Version v; if (!File.Exists(f)) return null; var i = FileVersionInfo.GetVersionInfo(f); return i.ProductName == "CoolerLCD" && Version.TryParse(i.FileVersion, out v) ? v : null; }
     static void EndAll() {                             // 換檔案前，正在跑的先關掉。版面改了就會馬上存，不會丟
         int me = Process.GetCurrentProcess().Id;
         foreach (var p in Process.GetProcessesByName("CoolerLCD")) using (p) try { if (p.Id == me || p.MainModule.FileVersionInfo.ProductName != "CoolerLCD") continue; p.Kill(); p.WaitForExit(3000); } catch (System.ComponentModel.Win32Exception) { } catch (InvalidOperationException) { }
     }
-    // 新版：當初那個安裝檔換成比較新的，就看得到。使用者按了更新才會換
-    static string Source { get { try { return File.Exists(From) ? File.ReadAllText(From).Trim() : ""; } catch (IOException) { return ""; } } }
-    public static string Newer() { var v = VersionOf(Source); return v != null && v > Assembly.GetExecutingAssembly().GetName().Version ? v.ToString(3) : ""; }
-    public static void Update() { if (Newer() == "") throw new IOException(L.T("找不到新的安裝檔")); using (Process.Start(new ProcessStartInfo(Source, "/update") { UseShellExecute = true })) { } }
+    // 新版從 GitHub 的發行版來。使用者按了更新才會下載和安裝
+    public static void Update() {
+        string f = Online.Download(Path.Combine(Data, "update")); var v = VersionOf(f);
+        if (v == null || v <= Assembly.GetExecutingAssembly().GetName().Version) throw new IOException(L.T("GitHub 上找不到新版"));
+        using (Process.Start(new ProcessStartInfo(f, "/update") { UseShellExecute = false })) { }
+    }
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
     [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IShellLink {   // 順序不能改，沒用到的也要列
         void GetPath(IntPtr a, int b, IntPtr c, uint d); void GetIDList(out IntPtr a); void SetIDList(IntPtr a); void GetDescription(IntPtr a, int b); void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string a);
@@ -221,7 +223,6 @@ static partial class Setup {
         var me = Application.ExecutablePath; EndAll(); Directory.CreateDirectory(Home); Directory.CreateDirectory(Data); BeforeFirstRun(); string tmp = Exe + ".new", old = Exe + ".old";
         File.WriteAllBytes(tmp, File.ReadAllBytes(me)); if (File.Exists(Exe)) { File.Delete(old); File.Move(Exe, old); }
         try { File.Move(tmp, Exe); } catch (Exception) { if (File.Exists(old)) File.Move(old, Exe); throw; }
-        File.WriteAllText(From, me);
         Link(Menu); if (desk) Link(Desk); if (File.Exists(Pinned)) Link(Pinned); SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); if (auto != null) AutoStart.On = auto.Value; Note();
         using (Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = true, WorkingDirectory = Home })) { }
     }
@@ -269,8 +270,7 @@ class Listener : NativeWindow {                        // 看不見的視窗：�
     protected override void WndProc(ref Message m) { if (m.Msg == Program.ShowMessage) show(); base.WndProc(ref m); }
 }
 
-static partial class Program {
-    static partial void Customize(Engine engine);
+static class Program {
     public static int ShowMessage; public static Icon Icon; public static readonly string Mine = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
     [STAThread] static void Main(string[] args) {
         AppDomain.CurrentDomain.AssemblyResolve += (s, e) => { var b = Look.Part(new AssemblyName(e.Name).Name); return b == null ? null : Assembly.Load(b); };
@@ -284,7 +284,7 @@ static partial class Program {
         if (!Setup.Here) { Setup.Ask(); return; }
         using (var one = new Mutex(true, "OpenCoolerLCDApp", out first)) {
             if (!first) { if (!args.Contains("/hide")) Native.PostMessage((IntPtr)0xFFFF, ShowMessage, IntPtr.Zero, IntPtr.Zero); return; }   // 已經在跑：叫它把設定打開
-            var engine = new Engine(Setup.Data) { Version = Mine, Builtin = Demo.Open, GetAuto = () => AutoStart.On, SetAuto = v => AutoStart.On = v, NewVersion = Setup.Newer, RunUpdate = Setup.Update }; Customize(engine); engine.Start(); Setup.Clean();
+            var engine = new Engine(Setup.Data) { Version = Mine, GetAuto = () => AutoStart.On, SetAuto = v => AutoStart.On = v, RunUpdate = Setup.Update }; engine.NewVersion = () => Online.Poll(engine.Net, Assembly.GetExecutingAssembly().GetName().Version); engine.Start(); Setup.Clean();
             try { using (var p = Process.GetCurrentProcess()) p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch (Exception) { }   // 處理器很忙時，畫面也不要斷
             using (var tray = new NotifyIcon { Icon = new Icon(Icon, SystemInformation.SmallIconSize), Text = L.T("水冷螢幕"), ContextMenuStrip = new ContextMenuStrip() }) {
                 Action show = () => { try { Window.Open(engine); } catch (Exception e) { Log.Add(L.T("視窗打不開：") + e); MessageBox.Show(L.T("設定視窗打不開：") + e.Message, L.T("水冷螢幕")); } }; var ear = new Listener(show);

@@ -73,6 +73,8 @@ def main():
     parts = webview2()
     parts["page"] = page(languages())
     resources = ["-resource:%s,icon" % (ROOT / "assets" / "app.ico")]
+    for pic in sorted((ROOT / "assets" / "samples").glob("*.jpg")):
+        resources.append("-resource:%s,sample-%s" % (pic, pic.stem))
     for name, data in parts.items():
         (WORK / (name + ".gz")).write_bytes(gzip.compress(data, 9, mtime=0))
         resources.append("-resource:%s,%s" % (WORK / (name + ".gz"), name))
@@ -91,7 +93,7 @@ def main():
             sys.exit("Need mono's mcs and --refs <.NET Framework 4.8 reference folder>")
         cc = ["mcs", "-nostdlib", "-noconfig", "-langversion:5"]
         system = lambda n: str(Path(args.refs) / (n + ".dll"))
-    names = ["mscorlib", "System", "System.Core", "System.Drawing", "System.Windows.Forms"]
+    names = ["mscorlib", "System", "System.Core", "System.Drawing", "System.Windows.Forms", "System.Web.Extensions"]
     cmd = cc + ["-target:winexe", "-platform:anycpu", "-optimize+", "-codepage:65001", "-nowarn:0649,0169,0414",
                 "-win32icon:%s" % (ROOT / "assets" / "app.ico"), "-out:%s" % (OUT / "CoolerLCD.exe")]
     cmd += resources + ["-r:" + system(n) for n in names] + ["-r:%s" % d for d in refs]

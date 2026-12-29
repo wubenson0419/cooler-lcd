@@ -1,47 +1,111 @@
-[繁體中文](README.md) | **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
+<div align="center">
+
+<a href="README.md">繁體中文</a>　|　<b>English</b>　|　<a href="README.zh-CN.md">简体中文</a>　|　<a href="README.ja.md">日本語</a>
+
+<img src="docs/hero.webp" alt="Cooler LCD" width="100%">
+
+<sub>Illustration. The housing is drawn; the screen contents are real output, and all three designs ship as saves</sub>
 
 # Cooler LCD
 
-A small open-source app for the LCD on the ASUS TUF Gaming LC III 360 ARGB LCD cooler. It replaces the vendor app InfoHub for driving the screen.
+Turn the screen on the ASUS TUF LC III cooler into a clock and monitoring panel you design yourself
 
-> Not affiliated with ASUS. The protocol was worked out by observing the device and has only been tested on the model above. Use at your own risk.
+<img alt="platform: Windows 10 | 11" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2f81f7?style=flat-square">
+<a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-2da44e?style=flat-square"></a>
+<img alt="interface: 4 languages" src="https://img.shields.io/badge/interface-4%20languages-8957e5?style=flat-square">
+<a href="https://github.com/wubenson0419/cooler-lcd/releases/latest"><img alt="download: latest" src="https://img.shields.io/badge/download-latest-d29922?style=flat-square"></a>
 
-![Screenshot](docs/screenshot-en.png)
+</div>
 
 ## Features
 
-- Time, date, CPU/GPU temperature and load, pump speed: move, resize and recolor each item
-- Background from a picture, GIF, video, or a live view of another monitor (with a virtual display driver it becomes a mini second screen)
-- Multiple saves, brightness and quality controls, run at startup, no administrator needed
-- Interface in 繁體中文, 简体中文, English and 日本語
+| | |
+|---|---|
+| **Your own layout** | Time, date, CPU and GPU temperature and load, pump speed: move and restyle each one |
+| **Any background** | Pictures, GIFs, videos, or a live view of another monitor |
+| **Multiple saves** | Switch with one click; changes save automatically |
+| **Updates from GitHub** | Notifies you, downloads only when you click, verifies before installing |
+| **Four languages** | 繁體中文, English, 简体中文, 日本語 |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/edit-en.webp" alt="Layout"></td>
+<td width="50%"><img src="docs/save-en.webp" alt="Saves"></td>
+</tr>
+<tr>
+<td align="center"><b>Layout</b><br><sub>Drag to move; change size, color and font</sub></td>
+<td align="center"><b>Saves</b><br><sub>Three samples included; switch designs any time</sub></td>
+</tr>
+</table>
+
+## Getting started
+
+1. Download `CoolerLCD.exe` from [Releases](https://github.com/wubenson0419/cooler-lcd/releases)
+2. Close InfoHub first, or the two apps fight over the screen
+3. Double-click to install; no administrator needed
+
+> [!NOTE]
+> The app is not code-signed, so Windows may show a warning.
 
 ## Requirements
 
-- Windows 10/11 with the Microsoft WebView2 Runtime (already present on most PCs)
-- Supported cooler: USB ID `0B05:1C7B`
-- CPU temperature needs HWiNFO (Shared Memory Support enabled) or Core Temp; pump speed needs HWiNFO
-- GPU readings currently support NVIDIA only
-- Close InfoHub first, or the two apps fight over the screen
+| Item | Needs | Notes |
+|---|---|---|
+| System | Windows 10/11 | Microsoft WebView2 Runtime, already present on most PCs |
+| Cooler | ASUS TUF Gaming LC III 360 ARGB LCD | USB ID `0B05:1C7B`; the only model tested |
+| CPU temperature | HWiNFO or Core Temp | Enable Shared Memory Support in HWiNFO |
+| Pump speed | HWiNFO | Same as above |
+| GPU readings | NVIDIA graphics card | Other brands are not supported yet |
 
-## Install and build
+## Build it yourself
 
-If there is an installer under Releases, download `CoolerLCD.exe` and double-click it. It is not code-signed, so Windows may warn you. Or build it yourself: install Python 3, then run in the project folder:
+Install Python 3, then run in the project folder:
 
 ```
 python build.py
 ```
 
-The first build downloads the WebView2 SDK from nuget.org. The result is `out/CoolerLCD.exe`. On Linux/macOS you need mono's `mcs` and the .NET Framework 4.8 reference assemblies:
+The first build downloads the WebView2 SDK from nuget.org. The result is `out/CoolerLCD.exe`.
+
+<details>
+<summary>Building on Linux or macOS</summary>
+
+You need mono's `mcs` and the .NET Framework 4.8 reference assemblies:
 
 ```
 python3 build.py --refs /path/to/.NETFramework/v4.8
 ```
 
-## Adding a language
+</details>
 
-The Traditional Chinese strings in the source are the translation keys. Add a JSON file in `lang/`, then add the code to `LANGS` in `build.py` and to the `LANGS` list in `ui/page.html`. Missing strings are shown in Chinese. The current Simplified Chinese, English and Japanese texts are AI translations; corrections are welcome.
+<details>
+<summary>Project layout</summary>
 
-## More
+```
+cooler-lcd/
+├── src/      Program: rendering, sensors, installer, updates
+├── ui/       Settings window
+├── lang/     Translations
+├── assets/   Icon and sample pictures
+└── build.py  Build script
+```
 
-- [Protocol](PROTOCOL.en.md)
-- License: MIT. Third-party components: [LICENSE](LICENSE) · [THIRD-PARTY.md](THIRD-PARTY.md)
+</details>
+
+<details>
+<summary>Adding a language</summary>
+
+The Traditional Chinese strings in the source are the translation keys. Add a JSON file in `lang/`, then add the code to `LANGS` in `build.py` and `ui/page.html`. Missing strings appear in Chinese. The current English, Simplified Chinese and Japanese texts are AI translations; corrections are welcome.
+
+</details>
+
+## Disclaimer
+
+> [!WARNING]
+> Not affiliated with ASUS. The protocol was worked out by observing the device. Use at your own risk.
+
+<div align="center">
+
+[Protocol](PROTOCOL.en.md)　·　[MIT license](LICENSE)　·　[Third-party components](THIRD-PARTY.md)
+
+</div>

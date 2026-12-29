@@ -1,47 +1,111 @@
-**繁體中文** | [English](README.en.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
+<div align="center">
 
-# 水冷螢幕（Cooler LCD）
+<b>繁體中文</b>　|　<a href="README.en.md">English</a>　|　<a href="README.zh-CN.md">简体中文</a>　|　<a href="README.ja.md">日本語</a>
 
-給 ASUS TUF Gaming LC III 360 ARGB LCD 水冷頭螢幕用的開源小程式，用來取代原廠的 InfoHub 播放畫面。
+<img src="docs/hero.webp" alt="水冷螢幕" width="100%">
 
-> 本專案和 ASUS 沒有任何關係。通訊方式是觀察裝置行為推出來的，只在上述一個型號測過，使用風險請自負。
+<sub>示意圖。外框是畫的，螢幕內容由程式實際產生，三種都內建在存檔裡</sub>
 
-![畫面](docs/screenshot-zh-TW.png)
+# 水冷螢幕
 
-## 可以做什麼
+把 ASUS TUF LC III 水冷頭上的螢幕，變成你自己排的時鐘和監控面板
 
-- 時間、日期、處理器／顯卡溫度與使用率、水泵轉速，位置、大小、顏色都能自己排
-- 背景可用圖片、GIF、影片，或另一個螢幕的即時畫面（搭配虛擬螢幕驅動就是副螢幕）
-- 多組存檔、亮度與畫質調整、開機自動執行、不需要系統管理員
-- 介面支援繁體中文、简体中文、English、日本語
+<img alt="平台: Windows 10 | 11" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%7C%2011-2f81f7?style=flat-square">
+<a href="LICENSE"><img alt="授權: MIT" src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT-2da44e?style=flat-square"></a>
+<img alt="介面: 4 種語言" src="https://img.shields.io/badge/%E4%BB%8B%E9%9D%A2-4%20%E7%A8%AE%E8%AA%9E%E8%A8%80-8957e5?style=flat-square">
+<a href="https://github.com/wubenson0419/cooler-lcd/releases/latest"><img alt="下載: 最新版" src="https://img.shields.io/badge/%E4%B8%8B%E8%BC%89-%E6%9C%80%E6%96%B0%E7%89%88-d29922?style=flat-square"></a>
+
+</div>
+
+## 功能
+
+| | |
+|---|---|
+| **自己排版面** | 時間、日期、處理器與顯卡溫度、使用率、水泵轉速，都能搬動和改樣子 |
+| **什麼都能當背景** | 圖片、GIF、影片，或另一個螢幕的即時畫面 |
+| **多組存檔** | 一鍵切換，改了自動存 |
+| **從 GitHub 更新** | 有新版會通知，按下更新才下載，核對過才安裝 |
+| **四種語言** | 繁體中文、English、简体中文、日本語 |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/edit-zh-TW.webp" alt="排版面"></td>
+<td width="50%"><img src="docs/save-zh-TW.webp" alt="存檔"></td>
+</tr>
+<tr>
+<td align="center"><b>排版面</b><br><sub>拖著就能搬，大小、顏色、字型都能改</sub></td>
+<td align="center"><b>存檔</b><br><sub>內建三個範例，做好的樣子可以隨時切換</sub></td>
+</tr>
+</table>
+
+## 開始使用
+
+1. 到 [Releases](https://github.com/wubenson0419/cooler-lcd/releases) 下載 `CoolerLCD.exe`
+2. 先關掉 InfoHub，兩個程式會搶螢幕
+3. 點兩下安裝，不需要系統管理員
+
+> [!NOTE]
+> 程式沒有數位簽章，Windows 可能會跳出警告。
 
 ## 需求
 
-- Windows 10／11 與 Microsoft WebView2 Runtime（多數電腦已內建）
-- 支援的水冷：USB ID `0B05:1C7B`
-- 處理器溫度需要 HWiNFO（開啟 Shared Memory Support）或 Core Temp；水泵轉速需要 HWiNFO
-- 顯卡數據目前只支援 NVIDIA
-- 使用前請先關閉 InfoHub，兩個程式會搶螢幕
+| 項目 | 需要 | 說明 |
+|---|---|---|
+| 系統 | Windows 10／11 | 要有 Microsoft WebView2 Runtime，多數電腦已內建 |
+| 水冷 | ASUS TUF Gaming LC III 360 ARGB LCD | USB ID `0B05:1C7B`，目前只測過這一款 |
+| 處理器溫度 | HWiNFO 或 Core Temp | HWiNFO 要開啟 Shared Memory Support |
+| 水泵轉速 | HWiNFO | 同上 |
+| 顯卡數據 | NVIDIA 顯示卡 | 其他品牌還不支援 |
 
-## 安裝與編譯
+## 自己編譯
 
-如果本頁右側的 Releases 有安裝檔，下載 `CoolerLCD.exe` 點兩下即可。執行檔沒有數位簽章，Windows 可能跳出警告。也可以自己編譯：安裝 Python 3 後在專案資料夾執行：
+安裝 Python 3，在專案資料夾執行：
 
 ```
 python build.py
 ```
 
-第一次編譯會從 nuget.org 下載 WebView2 SDK，成品在 `out/CoolerLCD.exe`。Linux／macOS 需要 mono 的 `mcs` 和 .NET Framework 4.8 參考組件：
+第一次會從 nuget.org 下載 WebView2 SDK，成品在 `out/CoolerLCD.exe`。
+
+<details>
+<summary>在 Linux 或 macOS 編譯</summary>
+
+需要 mono 的 `mcs` 和 .NET Framework 4.8 參考組件：
 
 ```
 python3 build.py --refs /path/to/.NETFramework/v4.8
 ```
 
-## 新增語言
+</details>
 
-原始碼裡的繁體中文就是翻譯的鍵。在 `lang/` 加一個 JSON，再把語言代碼加進 `build.py` 的 `LANGS`、`ui/page.html` 的 `LANGS` 清單。缺的字串會顯示中文。目前的简体中文、English、日本語是 AI 翻譯的，歡迎修正。
+<details>
+<summary>檔案結構</summary>
 
-## 其他
+```
+cooler-lcd/
+├── src/      主程式：畫面、感測器、安裝、更新
+├── ui/       設定視窗
+├── lang/     翻譯
+├── assets/   圖示和範例圖
+└── build.py  編譯腳本
+```
 
-- [通訊格式](PROTOCOL.md)
-- 授權：MIT。第三方元件見 [LICENSE](LICENSE) · [THIRD-PARTY.md](THIRD-PARTY.md)
+</details>
+
+<details>
+<summary>新增語言</summary>
+
+原始碼裡的繁體中文就是翻譯的鍵。在 `lang/` 加一個 JSON，再把語言代碼加進 `build.py` 和 `ui/page.html` 的 `LANGS`。沒翻到的字會顯示中文。目前的英文、簡體中文、日文由 AI 翻譯，歡迎修正。
+
+</details>
+
+## 聲明
+
+> [!WARNING]
+> 本專案和 ASUS 沒有任何關係。通訊方式是觀察裝置行為推出來的，使用風險請自負。
+
+<div align="center">
+
+[通訊格式](PROTOCOL.md)　·　[MIT 授權](LICENSE)　·　[第三方元件](THIRD-PARTY.md)
+
+</div>
