@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水冷螢幕</title>
+<style>
+@@CSS@@
+/* ---- 水冷螢幕自己的 ---- */
+:lang(en) #views button,:lang(ja) #views button{font-size:11px;letter-spacing:0}
+.scr1{position:relative;aspect-ratio:1;background:#000;border-radius:var(--corner);overflow:hidden;user-select:none;touch-action:none}
+.scr1 img{display:block;width:100%;height:100%;pointer-events:none}.scr1:focus-visible{outline-offset:4px}
+#device{width:min(100%,max(288px,calc(100cqh - 150px)));margin-top:12px;padding:20px}
+#sel{position:absolute;border:2px solid var(--accent);border-radius:4px;pointer-events:none}
+.guide{position:absolute;background:var(--accent);opacity:.8;pointer-events:none}.guide.x{top:0;bottom:0;width:1px}.guide.y{left:0;right:0;height:1px}
+.scr1.hot{cursor:grab}.scr1.drag{cursor:grabbing}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.els{list-style:none;margin:0 0 16px;padding:0;border-bottom:1px solid var(--line)}.els li{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}
+.els button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:0 8px;min-height:47px;border-radius:0}.els button:hover{background:var(--hover)!important}.els svg{flex:none;width:20px;height:20px;color:var(--soft)}.els span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.els .off span{color:var(--soft)}.els .sw{margin-right:4px}
+.sl{display:grid;grid-template-columns:5em minmax(0,1fr) 4em;gap:12px;align-items:center;min-height:40px}.sl input{width:100%}.sl output{text-align:right;font-variant-numeric:tabular-nums}.sl label{color:var(--soft)}
+.xy{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.xy label{display:flex;align-items:center;gap:8px;color:var(--soft)}.xy input{width:84px;color:var(--ink)}
+input[type=number]{appearance:textfield}input::-webkit-inner-spin-button{appearance:none}
+.q select,.q input[type=text]{width:100%}.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}.cards.three .card[aria-checked=true]{padding-right:16px}.cards.three .card[aria-checked=true]::after{display:none}
+.top .icon{margin-left:-8px}
+.set{display:flex;align-items:center;gap:20px;padding:12px 0;border-top:1px solid var(--line)}.set:first-child{border-top:0;padding-top:0}.set:last-child{padding-bottom:0}.set div{flex:1;min-width:0}.set p{margin:0;color:var(--soft);font-size:14px;line-height:20px}.set select{flex:none}
+#v-info{display:grid;align-items:stretch}#v-info[hidden]{display:none}
+.mine{display:flex;gap:8px;align-items:center}.mine .card{flex:1;min-width:0}.mine>.icon{flex:none}
+/* 存檔 */
+.saves{max-width:1040px;margin:0 auto}.saves .row{margin:0}.saves .row input{flex:1;min-width:160px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.grid li{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--corner)}.grid li.on{border-color:var(--accent)}
+.grid .pick{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;height:100%;padding:12px;border:0;background:none;text-align:left}.grid .pick img,.grid .pick i{display:block;flex:none;height:auto;max-height:none;width:100%;aspect-ratio:1;border-radius:4px;background:#000;margin-bottom:4px}
+.grid .pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grid .pick small{color:var(--soft)}
+.grid .del{position:absolute;right:8px;bottom:8px;width:36px;height:36px;min-height:0;padding:8px}.grid .del svg{width:18px;height:18px}
+/* 設定：兩欄等高，下面一整排；每一列的名字、拉桿、數字都對在同一條線上 */
+.cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:1040px;margin:0 auto}.cfg>.panel{margin:0}.cfg>.all{grid-column:1/-1}
+.cfg .sl{grid-template-columns:5em minmax(0,1fr) 6.5em;min-height:44px}.cfg .sl output{white-space:nowrap}
+.cfg .set{min-height:64px;padding:8px 0;border-top:1px solid var(--line)}.cfg h2+.set,.cfg h2+.sl{border-top:0}
+.cfg .note{margin:12px 0 0;max-width:none}
+@media (max-width:900px){.cfg{grid-template-columns:minmax(0,1fr)}}
+#home{grid-template-columns:minmax(0,400px) minmax(260px,340px)}
+#pump{position:relative;aspect-ratio:1}#pump>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pump .scr1{position:absolute;left:12.500%;top:12.500%;width:75%;border-radius:6%}#pump .scr1 img{opacity:.18;transition:opacity .3s}#pump.on .scr1 img{opacity:1}#pump button{position:absolute;inset:0;z-index:1;border:0;background:none!important;border-radius:14%}
+@media (max-width:860px){main.duo>section:first-child{display:block}#device{width:240px;margin:0;padding:8px}#hint{display:none}.acts{margin:8px 0 0}#home{grid-template-columns:minmax(0,400px);min-height:0}}
+@media (max-width:999px){#crumb{visibility:hidden}}
+@media (max-width:760px){body{flex-direction:column}#shell{flex-direction:column-reverse}#views{width:auto;height:var(--bar);flex-direction:row;padding:0;gap:0;overflow:visible}#views button{flex:1;height:var(--bar)}#views .low{margin-top:0}#views [aria-selected=true]::before{display:none}header h1{display:none}#stage{border-left:0;border-radius:0;margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo"><img alt="" src="@@ICON@@"></span><h1>水冷螢幕</h1>
+  <span id="crumb"></span>
+  <span id="job" class="st" role="status" hidden><i class="spin"></i><span></span></span>
+  <span id="state" class="st" role="status"></span>
+  <button id="undo" class="quiet icon" aria-label="復原" title="復原（Ctrl+Z）" disabled></button><button id="redo" class="quiet icon" aria-label="重做" title="重做（Ctrl+Y）" disabled></button>
+  <div id="win"><button id="w-min" aria-label="縮小" title="縮小"><svg viewBox="0 0 20 20"><path d="M3 10h14"/></svg></button><button id="w-max" aria-label="放到最大或還原" title="放到最大或還原"><svg viewBox="0 0 20 20"><path class="full" d="M5 3.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V5A1.5 1.5 0 0 1 5 3.5z"/><path class="back" d="M7 6V3.5h9.5V13H14M3.5 6.5H13.5V16.5H3.5z"/></svg></button><button id="w-close" aria-label="關閉" title="關閉"><svg viewBox="0 0 20 20"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
+</header>
+<div id="shell">
+<nav id="views" role="tablist" aria-orientation="vertical" aria-label="功能"></nav>
+<div id="stage">
+<div id="say" role="status" hidden></div>
+<div id="scroll"><main>
+  <section id="left">
+    <div id="device"><div id="scr" class="scr1" tabindex="0" role="application" aria-label="水冷螢幕的畫面。用方向鍵搬動選到的東西"><img alt=""><i class="guide x" hidden></i><i class="guide y" hidden></i><div id="sel" hidden></div></div></div>
+    <p class="note" id="hint"></p>
+  </section>
+  <section id="right"></section>
+</main></div>
+</div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const DICT=@@LANG@@,LANG=(location.hash.split('/')[1])||'zh-TW';
+const tr=(s,...a)=>((DICT[LANG]||{})[s]??s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
+const LANGS=[['zh-TW','繁體中文'],['zh-CN','简体中文'],['en','English'],['ja','日本語']];
+const ART=@@ICONS@@;
+const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[n]}</svg>`;   // 圖示：lucide，ISC 授權
+const $=s=>document.querySelector(s);
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){const v=a[x];if(v==null)continue;if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else if(x=='html')e.innerHTML=v;else if(x in e&&typeof v!='string'||x=='value')e[x]=v;else e.setAttribute(x,v)}e.append(...k.flat().filter(v=>v!=null));return e};
+const btn=(icon,text,go,cls='')=>el('button',{class:'lbl '+cls,onclick:go,html:icon?svg(icon):''},text);
+const w=chrome.webview,tell=t=>w.postMessage(t);
+
+/* ---------- 上面那一排：視窗按鈕和貼邊排列的選單，跟快捷鍵盤同一套 ---------- */
+if(location.hash.startsWith('#own')){const c=document.documentElement.classList;c.add('own');
+  for(const n of['min','max','close'])$('#w-'+n).onclick=()=>tell(n);
+  let on=false;const off=()=>{on=false;tell('spot off')};
+  $('#w-max').addEventListener('pointerenter',e=>{if(e.pointerType!='mouse'||e.buttons)return;on=true;const i=$('#w-max svg'),q=getComputedStyle(i),k=devicePixelRatio,r=$('#w-max').getBoundingClientRect(),s=i.getBoundingClientRect(),[x,y,X,Y]=[r.left,r.top,r.right,Math.min(r.bottom,$('#stage').getBoundingClientRect().top)].map(v=>Math.round(v*k)),v=el('canvas',{width:X-x,height:Y-y}),g=v.getContext('2d');
+    g.setTransform(s.width*k/20,0,0,s.height*k/20,s.left*k-x,s.top*k-y);g.strokeStyle=q.color;g.lineWidth=parseFloat(q.strokeWidth);g.lineCap=g.lineJoin='round';g.stroke(new Path2D(i.querySelector(c.contains('max')?'.back':'.full').getAttribute('d')));
+    tell(`spot ${x} ${y} ${X-x} ${Y-y} ${v.toDataURL().split(',')[1]}`)});
+  document.addEventListener('pointermove',e=>{if(on&&!e.target.closest('#w-max'))off()});
+  addEventListener('blur',()=>c.add('away'));addEventListener('focus',()=>c.remove('away'));
+}
+
+/* 畫面上寫死的字 */
+document.documentElement.lang=LANG;
+for(const e of document.querySelectorAll('[aria-label],[title]'))for(const a of['aria-label','title'])if(e.hasAttribute(a))e.setAttribute(a,tr(e.getAttribute(a)));
+for(const e of document.querySelectorAll('h1'))e.textContent=tr(e.textContent);
+
+/* ---------- 版面資料：和 core.cs 的 Scene 同一種格式 ---------- */
+const NAMES={clock:tr('時間'),date:tr('日期'),cpu_temp:tr('處理器溫度'),cpu_load:tr('處理器使用率'),gpu_temp:tr('顯卡溫度'),gpu_load:tr('顯卡使用率'),pump_rpm:tr('水泵轉速'),pump_pct:tr('水泵的百分比')};
+const PIC={clock:'clock',date:'calendar',text:'type',image:'image'};
+const parse=t=>{const s={bright:130,top:85,bottom:85,over:0,els:[]};for(const l of t.split('\n')){const p=l.trim().split('|');if(p[0]=='bg'){[s.bright,s.top,s.bottom]=p.slice(1,4).map(Number);s.over=+p[4]||0}else if(p.length>9)s.els.push({kind:p[0],x:+p[1],y:+p[2],size:+p[3],rgb:p[4],align:+p[5],show:p[6]=='1',warn:p[7]=='1',font:decodeURIComponent(p[8]),text:decodeURIComponent(p[9])})}return s};
+const write=s=>`bg|${s.bright}|${s.top}|${s.bottom}|${s.over}\n`+s.els.map(e=>[e.kind,Math.round(e.x*10)/10,Math.round(e.y*10)/10,e.size,e.rgb,e.align,+e.show,+e.warn,encodeURIComponent(e.font),encodeURIComponent(e.text)].join('|')).join('\n')+'\n';
+const base=n=>/^screen:/.test(n)?tr('螢幕 {0}',n.replace(/\D/g,'')||1):n.replace(/\.[^.]*$/,''),title=e=>NAMES[e.kind]||(e.kind=='image'?base(e.text):e.text||tr('空白的文字')),own=e=>e.kind=='text'||e.kind=='image';
+let slots={now:'',list:[]},sc=parse(''),st={mode:'find',files:[],media:''},preset='',fonts=[],version='',boxes=[],sel=-1,view='home',last='',waitBg=null;
+
+/* ---------- 改了馬上生效，復原記在這裡 ---------- */
+const past=[],future=[];let now=null,held=null;
+const shot=()=>({t:write(sc),m:st.media});
+const same=(a,b)=>a&&b&&a.t==b.t&&a.m==b.m;
+function push(){tell('layout '+write(sc))}
+function keep(){const s=shot();if(!now){now=s;return}if(same(now,s))return;past.push(now);if(past.length>200)past.shift();future.length=0;now=s;arrows()}
+function change(go,later){go();push();clearTimeout(held);if(later)held=setTimeout(keep,500);else keep()}
+function jump(from,to){clearTimeout(held);keep();if(!from.length)return;to.push(now);now=from.pop();sc=parse(now.t);push();if(now.m!=st.media){st.media=now.m;tell('media '+now.m)}if(sel>=sc.els.length)sel=-1;arrows();draw()}
+const undo=()=>jump(past,future),redo=()=>jump(future,past);
+const slot=c=>{clearTimeout(held);tell(c)};
+const arrows=()=>{$('#undo').disabled=!past.length;$('#redo').disabled=!future.length};
+$('#undo').innerHTML=svg('undo-2');$('#redo').innerHTML=svg('redo-2');$('#undo').onclick=undo;$('#redo').onclick=redo;
+let toastT;function toast(t,act){const e=$('#toast');e.replaceChildren(el('span',{},t));if(act)e.append(el('button',{class:'quiet',onclick:()=>{e.classList.remove('show');act()}},tr('復原')));e.classList.add('show');const go=()=>{clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),act?10000:7000)};go();e.onmouseenter=()=>clearTimeout(toastT);e.onmouseleave=go}
+
+/* ---------- 左邊的畫面：點、拖、方向鍵 ---------- */
+const scr=$('#scr'),pics=()=>document.querySelectorAll('.scr1 img');let drag=null;
+const at=e=>{const r=scr.getBoundingClientRect(),k=320/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+const hit=(x,y)=>{for(let i=boxes.length-1;i>=0;i--){const[a,b,c,d]=boxes[i];if(c>0&&sc.els[i]?.show&&x>=a-5&&x<=a+c+5&&y>=b-5&&y<=b+d+5)return i}return-1};
+function mark(){const b=boxes[sel],e=sc.els[sel],m=$('#sel');m.hidden=view!='edit'||!e?.show||!b||!b[2];if(m.hidden)return;
+  const dx=e.x-b.x,dy=e.y-b.y,p=v=>v/3.2+'%';m.style.cssText=`left:calc(${p(b[0]+dx)} - 6px);top:calc(${p(b[1]+dy)} - 6px);width:calc(${p(b[2])} + 12px);height:calc(${p(b[3])} + 12px)`}
+function guide(x,y){const[a,b]=scr.querySelectorAll('.guide');a.hidden=x==null;b.hidden=y==null;if(x!=null)a.style.left=x/3.2+'%';if(y!=null)b.style.top=y/3.2+'%'}
+scr.onpointerdown=e=>{if(e.button||view!='edit')return;scr.focus({preventScroll:true});const[x,y]=at(e),i=hit(x,y);if(i!=sel){sel=i;right();$('#right').scrollTop=0}mark();if(i<0)return;drag={x:x-sc.els[i].x,y:y-sc.els[i].y,moved:false,sx:x,sy:y};scr.setPointerCapture(e.pointerId);scr.classList.add('drag')};
+scr.onpointermove=e=>{const[x,y]=at(e);if(!drag){scr.classList.toggle('hot',view=='edit'&&hit(x,y)>=0);return}if(!drag.moved&&Math.hypot(x-drag.sx,y-drag.sy)<2)return;drag.moved=true;
+  const o=sc.els[sel],b=boxes[sel];let X=x-drag.x,Y=y-drag.y,gx=null,gy=null;
+  if(!e.altKey){                                        // 靠近中線、左右邊界或別的東西時吸過去。用看得到的邊緣算，數字和字才會真的對齊
+    const L=b[0]-b.x,W=b[2],T=[],sn=(v,list)=>{let best=5,r=null;for(const[from,to]of list){const d=to-(v+from);if(Math.abs(d)<best){best=Math.abs(d);r=[v+d,to]}}return r};
+    T.push([L+W/2,160],[L,20],[L+W,300]);const V=[[0,160]];sc.els.forEach((a,i)=>{const c=boxes[i];if(i==sel||!a.show||!c?.[2])return;T.push([0,a.x],[L,c[0]],[L+W,c[0]+c[2]]);V.push([0,a.y])});
+    const rx=sn(X,T),ry=sn(Y,V);if(rx)[X,gx]=rx;if(ry)[Y,gy]=ry}
+  o.x=Math.max(-60,Math.min(380,Math.round(X*2)/2));o.y=Math.max(-60,Math.min(380,Math.round(Y*2)/2));push();mark();guide(gx,gy);spots()};
+scr.onpointerup=scr.onpointercancel=()=>{if(!drag)return;const m=drag.moved;drag=null;scr.classList.remove('drag');guide();if(m)keep()};
+scr.addEventListener('wheel',e=>{const o=sc.els[sel];if(!o||view!='edit')return;e.preventDefault();change(()=>o.size=Math.max(8,Math.min(320,o.size+(e.deltaY<0?1:-1)*(o.kind=='image'?4:1))),true);spots()},{passive:false});
+scr.onkeydown=e=>{const o=sc.els[sel],d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!o||view!='edit')return;if(d){e.preventDefault();const k=e.shiftKey?10:1;change(()=>{o.x+=d[0]*k;o.y+=d[1]*k},true);mark();spots()}else if(e.key=='Delete'&&own(o))drop();else if(e.key=='Escape'){sel=-1;right();mark()}};
+document.addEventListener('keydown',e=>{const t=e.target.matches('input[type=text]');if(!e.ctrlKey||t)return;const k=e.key.toLowerCase();if(k=='z'&&!e.shiftKey){e.preventDefault();undo()}else if(k=='y'||k=='z'){e.preventDefault();redo()}});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input[type=text]'))e.preventDefault()});
+
+/* ---------- 每一頁 ---------- */
+const VIEWS=[['home','house',tr('首頁')],['edit','table-properties',tr('畫面')],['back','image',tr('背景')],['save','save',tr('存檔')],['info','info',tr('資訊')],['update','download',tr('更新'),1],['set','settings',tr('設定')]];
+for(const[v,i,t,low]of VIEWS)$('#views').append(el('button',{role:'tab','data-view':v,class:low?'low':null,onclick:()=>go(v),html:svg(i)},t));
+$('#views').onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const b=[...$('#views').children];b[(b.indexOf(document.activeElement)+d+b.length)%b.length].focus()};
+function go(v){view=v;sel=-1;for(const b of $('#views').children)b.setAttribute('aria-selected',b.dataset.view==v);$('#crumb').textContent=VIEWS.find(x=>x[0]==v)[2];const duo=v=='edit'||v=='back';document.querySelector('main').className=duo?'duo':v=='home'||v=='set'||v=='save'?'wide':'solo';$('#hint').textContent=v=='edit'?tr('點一下選取，拖著就能搬。滾輪改大小，方向鍵一次走一格。'):tr('這裡看到的和水冷螢幕上一樣。');watch();draw();$('#scroll').scrollTop=$('#right').scrollTop=0}
+const watch=()=>tell('watch '+(+(!document.hidden&&['home','edit','back','info','set'].includes(view))));document.addEventListener('visibilitychange',watch);
+const q=(word,ask,...k)=>el('fieldset',{class:'q'},el('h3',{},word,el('span',{},ask)),...k);
+const slide=(name,v,min,max,unit,set)=>{const o=el('output',{},v+unit),i=el('input',{type:'range',min,max,value:v,'aria-label':name,oninput:()=>{o.textContent=i.value+unit;change(()=>set(+i.value),true)}});return el('div',{class:'sl'},el('label',{},name),i,o)};
+const sw=(on,name,set)=>el('input',{type:'checkbox',class:'sw',role:'switch','aria-label':name,checked:on,onchange:e=>set(e.target.checked)});
+const draw=()=>{right();mark()};
+function drop(){const o=sc.els[sel];change(()=>sc.els.splice(sel,1));sel=-1;draw();toast(tr('「{0}」拿掉了',title(o)),undo)}
+function add(e){change(()=>sc.els.push({x:160,y:160,size:24,rgb:'FFFFFF',align:1,show:true,warn:true,font:'',text:'',...e}));sel=sc.els.length-1;draw()}
+let spots=()=>{};
+const PAGES={
+  edit(){const o=sc.els[sel];spots=()=>{};
+    if(!o)return[el('div',{class:'top'},el('h2',{},tr('畫面')),btn('',tr('換回預設'),()=>{change(()=>sc=parse(preset));draw();toast(tr('換回預設的樣子了'),undo)},'quiet')),
+      q(tr('元件'),tr('要顯示哪些？'),el('ul',{class:'els'},sc.els.map((e,i)=>el('li',{class:e.show?null:'off'},el('button',{onclick:()=>{sel=i;draw()},html:svg(PIC[e.kind]||'activity')},el('span',{},title(e))),sw(e.show,tr('顯示{0}',title(e)),v=>{change(()=>e.show=v);draw()})))),
+        el('div',{class:'row'},btn('plus',tr('加一段文字'),()=>{add({kind:'text',text:tr('新的文字')});$('#txt').select()}),btn('plus',tr('加一張圖片'),()=>pick('img'))))];
+    const nx=el('input',{type:'number','aria-label':tr('左右')}),ny=el('input',{type:'number','aria-label':tr('上下')}),size=el('div');
+    spots=()=>{if(document.activeElement!=nx)nx.value=Math.round(o.x);if(document.activeElement!=ny)ny.value=Math.round(o.y);if(!size.contains(document.activeElement))size.replaceChildren(slide(tr('大小'),o.size,8,320,'',v=>o.size=v))};spots();
+    nx.oninput=()=>{if(nx.value!='')change(()=>o.x=Math.max(-60,Math.min(380,+nx.value)),true);mark()};ny.oninput=()=>{if(ny.value!='')change(()=>o.y=Math.max(-60,Math.min(380,+ny.value)),true);mark()};
+    const r=[el('div',{class:'top'},el('button',{class:'quiet icon','aria-label':tr('回到全部元件'),title:tr('回到全部元件'),onclick:()=>{sel=-1;draw()},html:svg('chevron-left')}),el('h2',{},title(o)),own(o)?btn('',tr('拿掉'),drop,'quiet'):btn('',o.show?tr('不顯示'):tr('顯示'),()=>{change(()=>o.show=!o.show);draw()},'quiet'))];
+    if(o.kind=='text')r.push(q(tr('文字'),tr('要寫什麼？'),el('input',{type:'text',id:'txt',value:o.text,maxlength:60,oninput:e=>{change(()=>o.text=e.target.value,true);$('.top h2').textContent=title(o)}})));
+    r.push(q(tr('大小'),tr('要多大？'),size),q(tr('位置'),tr('要放哪裡？'),el('div',{class:'xy'},el('label',{},tr('左右'),nx),el('label',{},tr('上下'),ny),btn('',tr('左右置中'),()=>{const b=boxes[sel];if(!b)return;change(()=>o.x=Math.round((o.x+160-(b[0]+o.x-b.x+b[2]/2))*2)/2);spots();mark()}))));
+    if(o.kind!='image'){const C=[[tr('白色'),'FFFFFF'],[tr('黃色'),'FFC83C'],[tr('藍色'),'6EBEFF'],[tr('綠色'),'78E696'],[tr('粉紅色'),'FF7896'],[tr('紫色'),'C8A0FF']],f=C.find(c=>c[1]==o.rgb);
+      r.push(q(tr('顏色'),tr('要用什麼顏色？'),el('div',{class:'swatches',role:'radiogroup'},C.map(c=>el('button',{role:'radio','aria-checked':String(c==f),'aria-label':c[0],title:c[0],style:'background:#'+c[1],onclick:()=>{change(()=>o.rgb=c[1]);draw()}})),el('input',{type:'color','aria-label':tr('自己挑顏色'),title:tr('自己挑顏色'),value:'#'+o.rgb,oninput:e=>change(()=>o.rgb=e.target.value.slice(1).toUpperCase(),true)}),el('span',{class:'col'},f?f[0]:tr('自己挑的'))),
+        o.kind.endsWith('_temp')||o.kind=='pump_rpm'?el('label',{class:'swrow'},el('span',{},o.kind=='pump_rpm'?tr('水泵停下來時變成紅色'):tr('{0} 度變黃，{1} 度變紅',st.warm,st.hot)),sw(o.warn,tr('自動變色'),v=>change(()=>o.warn=v))):null));
+      r.push(q(tr('字型'),tr('要用哪一種字？'),el('select',{'aria-label':tr('字型'),onchange:e=>change(()=>o.font=e.target.value)},el('option',{value:''},tr('預設')),fonts.map(n=>el('option',{value:n,selected:n==o.font},n)))))}
+    if(['text','date','clock'].includes(o.kind))r.push(q(tr('對齊'),tr('字變長時往哪邊長？'),el('div',{class:'cards three',role:'radiogroup'},[tr('往右'),tr('兩邊'),tr('往左')].map((t,i)=>el('button',{class:'card',role:'radio','aria-checked':String(o.align==i),onclick:()=>{const b=boxes[sel];change(()=>{if(b)o.x=Math.round((b[0]+o.x-b.x+[0,b[2]/2,b[2]][i])*2)/2;o.align=i});draw()}},el('span',{},t))))));
+    r.push(q(tr('前後'),tr('疊在一起時誰在上面？'),el('div',{class:'row'},[[tr('往上一層'),1],[tr('往下一層'),-1]].map(([t,d])=>{const b=btn('',t,()=>{change(()=>{const[x]=sc.els.splice(sel,1);sc.els.splice(sel+=d,0,x)});boxes=[];draw()});b.disabled=!sc.els[sel+d];return b}))));return r},
+  back(){spots=()=>{};const card=(n,t,s,icon)=>el('button',{class:'card',role:'radio','aria-checked':String(st.media==n),onclick:()=>useBg(n),html:svg(icon||(/\.bin$/.test(n)||!n?'video':'image'))},el('span',{},t,el('small',{},s)));
+    const used=new Set(sc.els.filter(e=>e.kind=='image').map(e=>e.text)),scr=/^screen:/.test(st.media);
+    const mine=n=>el('div',{class:'mine'},card(n,base(n),/\.bin$/.test(n)?tr('影片'):/\.gif$/i.test(n)?'GIF':tr('圖片')),el('button',{class:'quiet icon',title:tr('拿掉'),'aria-label':tr('拿掉 {0}',base(n)),onclick:()=>tell('remove '+n),html:svg('trash-2')}));
+    const screens=(st.screens||[]).map((x,i)=>card(x.n,tr('螢幕 {0}',x.n.replace(/\D/g,'')||i+1)+(x.main?tr('（主螢幕）'):''),tr('{0} x {1}，即時顯示',x.w,x.h),'monitor'));
+    return[el('div',{class:'top'},el('h2',{},tr('背景'))),q(tr('來源'),tr('要放什麼？'),el('div',{class:'cards one',role:'radiogroup'},card('',tr('預設'),tr('內建的動畫')),st.files.filter(n=>!used.has(n)||n==st.media).map(mine),el('button',{class:'card',onclick:()=>pick('bg'),html:svg('plus')},el('span',{},tr('放別的進來'),el('small',{},tr('圖片、GIF 或影片。影片取前 60 秒')))))),
+      q(tr('副螢幕'),tr('要顯示哪個螢幕？'),el('div',{class:'cards one',role:'radiogroup'},screens),el('p',{class:'note'},tr('要多一個可以拖視窗過去的螢幕，電腦要先裝虛擬螢幕驅動，裝好後會出現在這裡。解析度調成正方形比較不會有黑邊。')),scr?el('label',{class:'swrow'},el('span',{},tr('疊上時間和數據')),sw(!!sc.over,tr('疊上時間和數據'),v=>{change(()=>sc.over=+v)})):null),
+      scr&&!sc.over?null:q(tr('亮度'),tr('要多亮？'),slide(tr('背景'),sc.bright,50,250,'%',v=>sc.bright=v),slide(tr('上面陰影'),sc.top,0,100,'%',v=>sc.top=v),slide(tr('下面陰影'),sc.bottom,0,100,'%',v=>sc.bottom=v),el('p',{class:'note'},tr('這裡調的是背景，螢幕本身的亮度在「設定」。陰影是讓字比較清楚用的，調小會更亮。')))].filter(Boolean)},
+  save(){spots=()=>{};const one=slots.list.length<2;
+    const card=s=>el('li',{class:s.n==slots.now?'on':null},el('button',{class:'pick','aria-pressed':String(s.n==slots.now),onclick:()=>{if(s.n!=slots.now)slot('use '+s.n)}},s.pic?el('img',{alt:'',src:'data:image/jpeg;base64,'+s.pic}):el('i'),el('span',{},s.n),el('small',{},s.n==slots.now?tr('正在用'):tr('按一下換成這個'))),
+      one?null:el('button',{class:'quiet del',title:tr('拿掉'),'aria-label':tr('拿掉 {0}',s.n),onclick:()=>slot('drop '+s.n),html:svg('trash-2')}));
+    return[el('div',{class:'saves'},el('div',{class:'panel'},el('h2',{},tr('現在這一個')),el('div',{class:'row'},el('input',{type:'text','aria-label':tr('名字'),value:slots.now,maxlength:30,onchange:e=>slot('name '+e.target.value),onkeydown:e=>{if(e.key=='Enter')e.target.blur()}}),btn('copy',tr('複製一個新的'),()=>slot('copy'),'main'),btn('plus',tr('從預設開始做'),()=>slot('new'))),el('p',{class:'note'},tr('改版面、背景、時間格式都會自動存進現在這一個。想做下一個，按上面其中一個按鈕。'))),
+      el('ul',{class:'grid'},slots.list.map(card)))]},
+  home(){const T={on:[tr('水冷螢幕正在播放'),tr('時間、溫度和背景都可以自己排。')],paused:[tr('先暫停了'),tr('水冷螢幕會換回它內建的動畫。')],find:[tr('正在找水冷螢幕'),tr('等一下就好。')],off:[tr('找不到水冷螢幕'),tr('檢查水冷頭接到主機板的 USB 線。接好會自己連上。')],hub:[tr('先讓給 InfoHub'),tr('兩個一起開會搶螢幕。關掉 InfoHub，這裡就會接著播。')]}[st.mode];
+    const p=st.mode=='paused',rows=[[tr('背景'),st.media?base(st.media):tr('預設')],[tr('流暢度'),tr('每秒 {0} 張',st.real||st.fps||10)],[tr('水泵'),st.data===0?tr('沒在讀'):st.pump>=0?st.pump+' RPM':tr('讀不到')],[tr('電腦軟體'),tr('{0} 版',version)]];
+    return[el('div',{id:'home'},el('div',{id:'pump',class:st.mode=='on'?'on':''},el('div',{html:''}),el('div',{class:'scr1'},el('img',{alt:tr('水冷螢幕現在的畫面'),src:last||null})),el('button',{'aria-label':tr('改畫面'),onclick:()=>go('edit')})),
+      el('div',{},el('h2',{},T[0]),el('p',{class:'lead'},T[1]),el('div',{class:'row go1'},p?btn('',tr('繼續播放'),()=>tell('pause 0'),'main'):btn('',tr('改畫面'),()=>go('edit'),'main'),p?btn('',tr('改畫面'),()=>go('edit')):btn('',tr('暫停'),()=>tell('pause 1'))),el('dl',{},rows.flatMap(([a,b])=>[el('dt',{},a),el('dd',{},b)]))))]},
+  info(){const n=(v,u)=>v>=0?v+u:st.data===0?tr('沒在讀'):tr('讀不到'),row=(a,b,pct)=>el('div',{},el('dt',{},a),el('dd',{},b),pct>=0?el('div',{class:'fill'+(pct>90?' full':'')},el('i',{style:`width:${Math.min(100,pct)}%`})):null),card=(t,...k)=>el('div',{class:'panel'},el('h2',{},t),el('dl',{class:'stat'},k)),pp=st.pump>=0?Math.min(100,Math.round(100*st.pump/st.pumpmax)):-1;
+    return[el('div',{id:'v-info'},card(tr('螢幕'),row(tr('大小'),'320 x 320'),row(tr('亮度'),st.light+'%'),row(tr('流暢度'),tr('每秒 {0} 張',st.real||st.fps)),row(tr('每張畫面'),st.size+' KB')),card(tr('處理器'),row(tr('溫度'),n(st.ct,' °C'),st.ct),row(tr('使用率'),n(st.cl,'%'),st.cl)),card(tr('顯卡'),row(tr('溫度'),n(st.gt,' °C'),st.gt),row(tr('使用率'),n(st.gl,'%'),st.gl)),card(tr('水泵'),row(tr('轉速'),n(st.pump,' RPM'),pp),row(tr('最高大約'),st.pumpmax+' RPM')),
+      st.data!==0&&(st.ct<0||st.pump<0)?el('p',{class:'note wide'},tr('溫度和水泵的轉速要從 HWiNFO 讀。打開 HWiNFO，設定裡的「Shared Memory Support」要打勾。')):null,el('div',{class:'panel wide'},el('h2',{},tr('紀錄')),el('p',{class:'note'},tr('畫面停頓、斷線都會寫在裡面。只存在這台電腦。')),el('div',{class:'row',style:'margin:16px 0 0'},btn('file',tr('打開紀錄'),()=>tell('log')))))]},
+  update(){const u=st.update;return[el('div',{class:'panel'},el('h2',{},tr('電腦軟體')),el('p',{class:'lead',style:'margin:0;color:var(--soft)'},u?tr('現在是 {0} 版，有新版 {1}。',version,u):tr('現在是 {0} 版，沒有更新的版本。',version)),el('p',{class:'note'},u?tr('更新時畫面會停幾秒，排好的東西都會留著。'):tr('新的安裝檔放到原本那個位置，這裡就會看到。')),u?el('div',{class:'row',style:'margin:16px 0 0'},btn('download',tr('更新到 {0}',u),()=>tell('update'),'main')):null)]},
+  set(){const line=(t,s,c)=>el('div',{class:'set'},el('div',{},t,el('p',{},s)),c),pickOne=(name,v,o,cmd)=>el('select',{'aria-label':name,onchange:e=>tell(cmd+' '+e.target.value)},o.map(([a,b])=>el('option',{value:a,selected:String(a)==String(v)},b))),
+    num=(name,key,min,max,unit,step=1,show=v=>v)=>{const o=el('output',{},show(st[key]??min)+unit),i=el('input',{type:'range',min,max,step,value:st[key]??min,'aria-label':name,oninput:()=>o.textContent=show(+i.value)+unit,onchange:()=>{tell(`set ${key} ${i.value}`);i.blur()}});return el('div',{class:'sl'},el('label',{},name),i,o)},
+    note=t=>el('p',{class:'note'},t),panel=(t,...k)=>el('div',{class:'panel'},el('h2',{},t),k);
+    return[el('div',{class:'cfg'},
+      panel(tr('螢幕'),num(tr('流暢度'),'fps',1,60,tr(' 張')),num(tr('亮度'),'light',10,100,'%'),num(tr('每張大小'),'kb',5,39,' KB'),num(tr('畫質'),'quality',30,95,''),line(tr('畫面方向'),tr('水冷頭裝的方向不一樣時用。'),pickOne(tr('畫面方向'),st.rot,[[0,tr('不轉')],[90,tr('轉 90 度')],[180,tr('轉 180 度')],[270,tr('轉 270 度')]],'set rot')),
+        note((st.real?tr('現在實際每秒 {0} 張。',st.real):'')+tr('每張大小原廠用 10 KB，調大後如果閃或變黑就調回來。'))),
+      panel(tr('時間和數據'),num(tr('變黃'),'warm',30,110,tr(' 度')),num(tr('變紅'),'hot',30,110,tr(' 度')),num(tr('水泵最高'),'pumpmax',500,10000,' RPM',50),line(tr('更新數據'),tr('關掉就不讀溫度和轉速，螢幕上也不顯示那幾排。'),sw(st.data!==0,tr('更新數據'),v=>tell('set data '+ +v))),st.data===0?null:num(tr('多久更新一次'),'every',500,10000,tr(' 秒'),500,v=>v/1000),line(tr('時間格式'),tr('24 小時或 12 小時。'),pickOne(tr('時間格式'),st.h12,[[0,tr('24 小時')],[1,tr('12 小時')]],'set h12')),line(tr('顯示秒數'),tr('時間後面多兩位數。'),sw(!!st.sec,tr('顯示秒數'),v=>tell('set sec '+ +v)))),
+      el('div',{class:'panel all'},el('h2',{},tr('軟體')),line(tr('開機自動執行'),tr('關掉的話，要自己打開軟體，水冷螢幕才會播。'),sw(!!st.auto,tr('開機自動執行'),v=>tell('auto '+ +v))),line(tr('關掉視窗後'),tr('留在右下角才會繼續播。'),pickOne(tr('關掉視窗後'),st.quit,[[0,tr('留在右下角')],[1,tr('整個結束')]],'quit')),line(tr('語言'),tr('換了之後視窗會重新整理。'),pickOne(tr('語言'),st.lang,LANGS,'lang')),line(tr('恢復預設'),tr('上面的數值回到原本的樣子，畫面排版不會動。'),btn('',tr('恢復預設'),()=>{tell('defaults');document.activeElement.blur()}))),
+      el('div',{class:'panel all'},el('h2',{},tr('關於')),el('p',{class:'note'},tr('水冷螢幕 {0} 版',version)),el('p',{class:'note'},tr('開源軟體，MIT 授權。圖示：Lucide，ISC 授權。和 ASUS 沒有任何關係。')),el('p',{class:'note'},tr('要移除時，到 Windows 的「設定」裡的「應用程式」，找到「水冷螢幕」。'))))]}
+};
+const PUMP=`<svg viewBox="0 0 96 96"><rect x="2" y="2" width="92" height="92" rx="13" fill="#262a2f" stroke="#3a4048"/><rect x="7" y="7" width="82" height="82" rx="10" fill="#0c0d0f"/></svg>`;
+function right(){const r=$('#right'),y=r.scrollTop;r.replaceChildren(...PAGES[view]());r.scrollTop=y;const p=$('#pump');if(p){p.firstChild.outerHTML=PUMP;}}
+
+/* ---------- 放檔案進來。影片在這裡一格一格取出來，不用另外裝轉檔工具 ---------- */
+const job=t=>{$('#job').hidden=!t;$('#job span').textContent=t};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+let busy=false;
+function pick(kind){if(busy){toast(tr('上一個還在放，等一下再加'));return}const i=el('input',{type:'file',accept:kind=='img'?'image/png,image/jpeg,image/bmp,image/gif':'image/png,image/jpeg,image/bmp,image/gif,video/*'});i.onchange=()=>i.files[0]&&take(kind,i.files[0]);i.click()}
+async function take(kind,f){busy=true;try{if(f.type.startsWith('video/')&&kind=='bg')await film(f);else{job(tr('正在放進來'));tell(`up ${kind} ${f.name}`);for(let i=0;i<f.size;i+=786432)tell('part '+await b64(f.slice(i,i+786432)))}tell('done')}catch(e){tell('stop');toast(tr('這支影片打不開。換成 MP4（H.264）再試一次。'))}busy=false;job('')}
+async function film(f){const v=el('video',{muted:true,preload:'auto'}),u=URL.createObjectURL(f),on=(n,ms=15000)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(Error(tr('等太久'))),ms);v.addEventListener(n,()=>{clearTimeout(t);ok()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);no(Error(tr('讀不了')))},{once:true})});
+  try{const ready=on('loadeddata');v.src=u;await ready;if(!v.videoWidth)throw Error(tr('沒有畫面'));let len=v.duration;if(!isFinite(len)){const s=on('durationchange');v.currentTime=1e7;await s;len=v.duration;const b=on('seeked');v.currentTime=0;await b}
+    const r=Math.max(20,Math.min(30,st.fps||20)),n=Math.max(1,Math.floor(Math.min(60,len)*r)),c=el('canvas',{width:320,height:320}),g=c.getContext('2d'),d=Math.min(v.videoWidth,v.videoHeight);g.imageSmoothingQuality='high';tell('up vid '+f.name);
+    for(let i=0;i<n;i++){const t=Math.min(i/r+.001,len-.01);if(Math.abs(v.currentTime-t)>1e-4){const s=on('seeked');v.currentTime=t;await s}g.drawImage(v,(v.videoWidth-d)/2,(v.videoHeight-d)/2,d,d,0,0,320,320);tell('part '+await b64(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))));if(i%10==0)job(tr('正在轉影片 {0}%',Math.round(i*100/n)))}
+  }finally{v.removeAttribute('src');URL.revokeObjectURL(u)}}
+function useBg(n){if(n==st.media)return;clearTimeout(held);keep();st.media=n;tell('media '+n);keep();draw()}
+// 拿掉素材之後，復原紀錄裡可能還指到它，所以清掉紀錄
+function removed(n){past.length=future.length=0;now=null;arrows();toast(tr('「{0}」拿掉了',base(n)),()=>tell('restore '+n))}
+
+/* ---------- 引擎送來的 ---------- */
+let old='';
+function got(t){const i=t.indexOf(' '),c=i<0?t:t.slice(0,i),a=i<0?'':t.slice(i+1);
+  if(c=='max'||c=='normal')document.documentElement.classList.toggle('max',c=='max');
+  else if(c=='frame'){const k=a.indexOf('|');last='data:image/jpeg;base64,'+a.slice(k+1);const seen=a.slice(0,k).split(';').map(b=>b.split(',').map(Number));
+    boxes=seen.length==sc.els.length?seen.map(b=>{b.x=b[4];b.y=b[5];return b}):[];for(const p of pics())p.src=last;mark()}
+  else if(c=='hello'){const h=JSON.parse(a);sc=parse(h.layout);preset=h.preset;fonts=h.fonts;version=h.version;now=null}
+  else if(c=='load'){const h=JSON.parse(a);clearTimeout(held);sc=parse(h.layout);sel=-1;boxes=[];past.length=future.length=0;now=null;waitBg=null;arrows()}
+  else if(c=='slots'){const s=JSON.parse(a),ch=JSON.stringify(s)!=JSON.stringify(slots);slots=s;if(ch&&view=='save'&&!document.activeElement?.matches('#right input'))right()}
+  else if(c=='removed')removed(a);
+  else if(c=='dropped')toast(tr('「{0}」拿掉了',a),()=>tell('back '+a));
+  else if(c=='state'){const s=JSON.parse(a);if(waitBg!=null&&s.media!=waitBg)s.media=waitBg;st=s;if(!now)keep();const[k,icon,x]={on:['on','check',tr('正在播放')],paused:['','pause',tr('暫停中')],find:['','unplug',tr('正在找螢幕')],off:['off','circle-alert',tr('找不到水冷螢幕')],hub:['low','triangle-alert',tr('先讓給 InfoHub')]}[s.mode];const e=$('#state');e.className='st '+k;e.innerHTML=svg(icon);e.append(x);
+    $('#views [data-view=update]').classList.toggle('new',!!s.update);const m=JSON.stringify([s.lang,s.screens,s.mode,s.media,s.files,s.update,s.fps,s.rot,s.auto,s.quit,s.light,s.kb,s.quality,s.warm,s.hot,s.pumpmax,s.every,s.data,s.h12,s.sec,view=='set'||view=='home'?s.real:0,view=='info'||view=='home'?[s.ct,s.cl,s.gt,s.gl,s.pump,s.size]:0]);if(m!=old){old=m;if(!(view=='edit')&&!document.activeElement?.matches('#right :is(select,input[type=range],input[type=number],input[type=text])'))right()}}
+  else if(c=='bg'){useBg(a)}
+  else if(c=='img')add({kind:'image',text:a,size:100}),go2();
+  else if(c=='lang'){location.hash='#own/'+a;location.reload()}
+  else if(c=='job')job(a);else if(c=='say')toast(a)}
+const go2=()=>{view!='edit'&&go('edit');sel=sc.els.length-1;draw()};
+w.addEventListener('message',e=>got(e.data));go('home');tell('hello');
+</script>
+</body>
+</html>
