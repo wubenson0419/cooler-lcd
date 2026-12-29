@@ -41,8 +41,10 @@ Turn the screen on the ASUS TUF LC III cooler into a clock and monitoring panel 
 ## Getting started
 
 1. Download `CoolerLCD.exe` from [Releases](https://github.com/wubenson0419/cooler-lcd/releases)
-2. Close InfoHub first, or the two apps fight over the screen
+2. Close the vendor app InfoHub, or choose "Close it automatically" in Settings
 3. Double-click to install; no administrator needed
+
+See the [guide](GUIDE.en.md) for full steps, including HWiNFO, second screen and troubleshooting.
 
 > [!NOTE]
 > The app is not code-signed, so Windows may show a warning.

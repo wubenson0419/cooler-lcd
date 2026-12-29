@@ -38,11 +38,11 @@ public class Engine {
   bool Set(string k, int n) {
     if (k == "fps") fps = In(n, 1, 60); else if (k == "rot") rot = (n / 90 * 90 % 360 + 360) % 360; else if (k == "pumpmax") pumpMax = In(n, 500, 10000);
     else if (k == "light") { n = In(n, 10, 100); if (n != light) reopen = true; light = n; } else if (k == "kb") kb = In(n, 5, 39); else if (k == "quality") quality = In(n, 30, 95);
-    else if (k == "warm") warm = In(n, 30, 110); else if (k == "hot") hot = In(n, 30, 110); else if (k == "every") every = In(n, 500, 10000); else if (k == "data") data = In(n, 0, 1); else if (k == "net") net = In(n, 0, 1);
+    else if (k == "warm") warm = In(n, 30, 110); else if (k == "hot") hot = In(n, 30, 110); else if (k == "every") every = In(n, 500, 10000); else if (k == "data") data = In(n, 0, 1); else if (k == "net") net = In(n, 0, 1); else if (k == "hubkill") { hubkill = In(n, 0, 1); kills = 0; hubfail = false; }
     else if (k == "h12") h12 = n == 1 ? 1 : 0; else if (k == "sec") sec = n == 1 ? 1 : 0; else return false;
     Lcd.Light = light; Render.MaxBytes = kb * 1020; Render.Quality = quality; Render.Warm = warm; Render.Hot = hot; Render.Hour12 = h12 == 1; Render.Seconds = sec == 1; return true;
   }
-  string Values() { return "fps=" + fps + "\nrot=" + rot + "\npumpmax=" + pumpMax + "\nlight=" + light + "\nkb=" + kb + "\nquality=" + quality + "\nwarm=" + warm + "\nhot=" + hot + "\nevery=" + every + "\nh12=" + h12 + "\nsec=" + sec + "\ndata=" + data + "\nnet=" + net + "\n"; }
+  string Values() { return "fps=" + fps + "\nrot=" + rot + "\npumpmax=" + pumpMax + "\nlight=" + light + "\nkb=" + kb + "\nquality=" + quality + "\nwarm=" + warm + "\nhot=" + hot + "\nevery=" + every + "\nh12=" + h12 + "\nsec=" + sec + "\ndata=" + data + "\nnet=" + net + "\nhubkill=" + hubkill + "\n"; }
   volatile int net = 1; public bool Net { get { return net == 1; } } // 自動到 GitHub 看有沒有新版
   public void Stop() { if (!run) return; run = false; redraw.Set(); threads[1].Join(3000); SaveScene(); Log.Add(L.T("==== 結束 ====")); }
   void SaveCfg() { lock (saving) try { Put(cfg, Values() + "slot=" + slot + "\nquit=" + (Quits ? 1 : 0) + "\nmedia=" + media + "\nlang=" + L.Lang + "\nsamples=" + (sampled ? 1 : 0) + "\n"); } catch (Exception ex) { Say(L.T("設定存不起來：") + ex.Message); } }
@@ -175,6 +175,7 @@ public class Engine {
     else if (c == "quit") { Quits = a == "1"; SaveCfg(); State(); }
     else if (c == "auto") { try { SetAuto(a == "1"); } catch (Exception ex) { Say(L.T("開機自動執行改不了：") + ex.Message); } State(); }
     else if (c == "log") try { using (Process.Start(new ProcessStartInfo(Log.File_) { UseShellExecute = true })) { } } catch (Exception ex) { Say(L.T("紀錄打不開：") + ex.Message); }
+    else if (c == "guide") try { using (Process.Start(new ProcessStartInfo("https://github.com/" + Online.Repo + "/blob/main/GUIDE" + (L.Lang == "zh-TW" ? "" : "." + L.Lang) + ".md") { UseShellExecute = true })) { } } catch (Exception ex) { Say(L.T("教學打不開：") + ex.Message); }
     else if (c == "check") { Online.Check(); State(); }
     else if (c == "update") { if (updating) return; updating = true; Thread t = new Thread(() => { Send(L.T("job 正在下載更新")); try { RunUpdate(); } catch (Exception ex) { Say(L.T("更新沒有成功，還是原本的版本：") + ex.Message); } finally { updating = false; Send("job "); } }); t.IsBackground = true; t.Start(); }
   }
@@ -183,14 +184,31 @@ public class Engine {
   public void State() {
     Stats s = st; string[] list = new string[0]; try { list = Directory.GetFiles(assets).Select(Path.GetFileName).ToArray(); } catch (IOException) { }
     string mode = hub ? "hub" : paused ? "paused" : how == 0 ? "on" : how == 1 ? "find" : "off";
-    Send("state {\"mode\":" + J(mode) + ",\"why\":" + J(why) + ",\"real\":" + real + "," + string.Join(",", Values().Trim().Split('\n').Select(l => "\"" + l.Replace("=", "\":"))) + ",\"lang\":" + J(L.Lang) + ",\"upd\":" + J(Online.State) + ",\"size\":" + (bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + ",\"quit\":" + (Quits ? 1 : 0) + ",\"auto\":" + (GetAuto() ? 1 : 0) + ",\"media\":" + J(media) + ",\"files\":[" + string.Join(",", list.Select(J)) + "],\"screens\":[" + string.Join(",", System.Windows.Forms.Screen.AllScreens.Select(x => "{\"n\":" + J("screen:" + Grab.Name(x)) + ",\"w\":" + x.Bounds.Width + ",\"h\":" + x.Bounds.Height + ",\"main\":" + (x.Primary ? 1 : 0) + "}")) + "],\"update\":" + J(update)
+    Send("state {\"mode\":" + J(mode) + ",\"why\":" + J(why) + ",\"real\":" + real + "," + string.Join(",", Values().Trim().Split('\n').Select(l => "\"" + l.Replace("=", "\":"))) + ",\"lang\":" + J(L.Lang) + ",\"upd\":" + J(Online.State) + ",\"updat\":" + J(Online.When) + ",\"hubfail\":" + (hubfail ? 1 : 0) + ",\"size\":" + (bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + ",\"quit\":" + (Quits ? 1 : 0) + ",\"auto\":" + (GetAuto() ? 1 : 0) + ",\"media\":" + J(media) + ",\"files\":[" + string.Join(",", list.Select(J)) + "],\"screens\":[" + string.Join(",", System.Windows.Forms.Screen.AllScreens.Select(x => "{\"n\":" + J("screen:" + Grab.Name(x)) + ",\"w\":" + x.Bounds.Width + ",\"h\":" + x.Bounds.Height + ",\"main\":" + (x.Primary ? 1 : 0) + "}")) + "],\"update\":" + J(update)
       + ",\"ct\":" + s.CpuTemp + ",\"cl\":" + s.CpuLoad + ",\"gt\":" + (s.GpuOk ? s.GpuTemp : -1) + ",\"gl\":" + (s.GpuOk ? s.GpuLoad : -1) + ",\"pump\":" + s.Pump + ",\"pumpmax\":" + s.PumpMax + ",\"tfrom\":" + J(Sensors.TempFrom) + ",\"pfrom\":" + J(Sensors.PumpFrom) + "}");
   }
   public string Tip { get { return hub ? L.T("先讓給 InfoHub") : paused ? L.T("暫停中") : how == 0 ? L.T("正在播放") : L.T("找不到水冷螢幕"); } }
 
   // ---- 背景工作 ----
   static bool HubRunning() { foreach (Process p in Process.GetProcesses()) using (p) try { if (p.ProcessName.IndexOf("InfoHub", StringComparison.OrdinalIgnoreCase) >= 0) return true; } catch (InvalidOperationException) { } return false; }
-  void Busy() { bool h = HubRunning(); if (h != hub) Log.Add(h ? L.T("InfoHub 開著，先讓給它") : L.T("InfoHub 關了，接著播")); hub = h; }
+  // 原廠軟體開著：預設讓給它；使用者選了「自動關掉」才會關。關不掉（例如它是用系統管理員開的）就還是讓給它
+  volatile int hubkill, kills; volatile bool hubfail; DateTime killFrom = DateTime.MinValue;
+  void Busy() {
+    bool h = HubRunning();
+    if (h && hubkill == 1 && !paused) {
+      if ((DateTime.UtcNow - killFrom).TotalMinutes > 10) { killFrom = DateTime.UtcNow; kills = 0; hubfail = false; }
+      if (kills < 5) { // 一直被別的程式叫回來的話，不要沒完沒了地關
+        kills++; CloseHub(); for (int i = 0; i < 15 && (h = HubRunning()); i++) Thread.Sleep(100); hubfail = h;
+        if (!h) { Log.Add(L.T("InfoHub 自己開了，已經把它關掉")); reopen = true; redraw.Set(); } // 它可能改過螢幕設定，重接一次
+      } else hubfail = true;
+    }
+    if (!h) hubfail = false;
+    if (h != hub) Log.Add(h ? L.T("InfoHub 開著，先讓給它") : L.T("InfoHub 關了，接著播")); hub = h;
+  }
+  static void CloseHub() {
+    foreach (Process p in Process.GetProcesses()) using (p) try { if (p.ProcessName.IndexOf("InfoHub", StringComparison.OrdinalIgnoreCase) < 0) continue; p.Kill(); p.WaitForExit(2000); }
+      catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception ex) { Log.Add(L.T("InfoHub 關不掉：") + ex.Message); }
+  }
   void Watchdog() { int k = 0; string seen = ""; while (run) { for (int i = 0; i < 10 && run; i++) { Thread.Sleep(100); if (dirty && (DateTime.UtcNow - dirtyAt).TotalMilliseconds > 400) SaveScene(); } try { if (++k % 3 == 0) Busy(); if (k % 5 == 1 || Online.State != seen) { string was = seen + update; seen = Online.State; update = NewVersion(); if (was != seen + update) State(); } if (watch) State(); } catch (Exception ex) { Log.Add(L.T("檢查時出錯：") + ex.Message); } } }
   void SensorLoop() {
     string src = "";

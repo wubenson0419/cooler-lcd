@@ -41,8 +41,10 @@
 ## 開始使用
 
 1. 到 [Releases](https://github.com/wubenson0419/cooler-lcd/releases) 下載 `CoolerLCD.exe`
-2. 先關掉 InfoHub，兩個程式會搶螢幕
+2. 關掉原廠的 InfoHub，或在設定裡選「自動關掉它」
 3. 點兩下安裝，不需要系統管理員
+
+完整步驟看 [使用教學](GUIDE.md)，包括 HWiNFO、副螢幕和常見問題。
 
 > [!NOTE]
 > 程式沒有數位簽章，Windows 可能會跳出警告。

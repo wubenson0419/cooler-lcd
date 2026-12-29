@@ -19,6 +19,8 @@ public static class Online {
   static DateTime next = DateTime.MinValue; static bool busy;
   public static volatile string State = ""; // "" 還沒檢查 / check 檢查中 / ok 檢查過 / none 沒有發行版 / fail 連不上
 
+  public static volatile string When = ""; // 上次檢查完的時間
+
   // 每隔幾秒會被叫一次，不能卡住；真的要連網時另外開執行緒
   public static string Poll(bool auto, Version mine) {
     lock (gate) { if (auto && !busy && DateTime.UtcNow >= next) Begin(); return found != null && found > mine ? found.ToString(3) : ""; }
@@ -34,7 +36,7 @@ public static class Online {
       HttpWebResponse r = e.Response as HttpWebResponse;
       if (r != null && r.StatusCode == HttpStatusCode.NotFound) { s = "none"; wait = 360; lock (gate) found = null; }
     } catch (Exception) { }
-    lock (gate) { State = s; busy = false; next = DateTime.UtcNow.AddMinutes(wait); }
+    lock (gate) { When = DateTime.Now.ToString("HH:mm"); State = s; busy = false; next = DateTime.UtcNow.AddMinutes(wait); }
   }
   // 沒有核對碼、網址不是這個儲存庫的，一律當作沒有
   public static Version Parse(string json, out string u, out string h) {

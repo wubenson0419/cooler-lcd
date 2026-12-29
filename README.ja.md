@@ -41,8 +41,10 @@ ASUS TUF LC III 水冷ヘッドの液晶を、自分で配置できる時計と�
 ## 使い方
 
 1. [Releases](https://github.com/wubenson0419/cooler-lcd/releases) から `CoolerLCD.exe` をダウンロード
-2. 先に InfoHub を終了（同時に動かすと画面を取り合います）
+2. 純正の InfoHub を終了するか、設定で「自動で終了する」を選択
 3. ダブルクリックでインストール。管理者権限は不要
+
+詳しい手順は [使い方ガイド](GUIDE.ja.md) へ。HWiNFO、サブ画面、よくある問題も載せています。
 
 > [!NOTE]
 > コード署名がないため、Windows が警告を出すことがあります。

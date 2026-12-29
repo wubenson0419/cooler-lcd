@@ -23,8 +23,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Cooler LCD")]
 [assembly: AssemblyProduct("CoolerLCD")]
-[assembly: AssemblyVersion("1.1.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
-[assembly: AssemblyInformationalVersion("1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
+[assembly: AssemblyInformationalVersion("1.2.0")]
 
 static class Native {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
