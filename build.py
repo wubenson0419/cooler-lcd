@@ -99,7 +99,7 @@ def main():
             sys.exit("Need mono's mcs and --refs <.NET Framework 4.8 reference folder>")
         cc = ["mcs", "-nostdlib", "-noconfig", "-langversion:5"]
         system = lambda n: str(Path(args.refs) / (n + ".dll"))
-    names = ["mscorlib", "System", "System.Core", "System.Drawing", "System.Windows.Forms", "System.Web.Extensions", "System.IO.Compression"]
+    names = ["mscorlib", "System", "System.Core", "System.Drawing", "System.Windows.Forms", "System.Web.Extensions"]
     cmd = cc + ["-target:winexe", "-platform:anycpu", "-optimize+", "-codepage:65001", "-nowarn:0649,0169,0414",
                 "-win32icon:%s" % (ROOT / "assets" / "app.ico"), "-out:%s" % (OUT / "CoolerLCD.exe")]
     cmd += resources + ["-r:" + system(n) for n in names] + ["-r:%s" % d for d in refs]

@@ -65,33 +65,7 @@ If HWiNFO shows the pump speed but this app does not, post a screenshot in [Issu
 
 When you do not need it, choose "Disconnect this display" in Windows display settings. Some games' anti-cheat may not accept virtual display drivers; this has not been tested.
 
-## 6. Let AI design for you
-
-1. In Cooler LCD, open Settings > AI design and turn on "Let AI design for you". It is off by default.
-2. With Claude Desktop: click "Add to Claude", then Install in the window Claude opens.
-   With another AI app: click "Copy settings", paste them into its MCP settings file and restart that app.
-3. Tell the AI what you want, for example "Make a deep-sea style for my cooler screen with a bigger clock".
-
-The copied settings look like this:
-
-```json
-{
-  "mcpServers": {
-    "cooler-lcd": {
-      "command": "C:\\Users\\you\\AppData\\Local\\Programs\\CoolerLCD\\CoolerLCD.exe",
-      "args": ["/mcp"]
-    }
-  }
-}
-```
-
-- The AI only makes new styles or changes the ones it made. It can't change styles you made or edited by hand. To go back, pick your style in Saves.
-- To use your own pictures or videos, add them in Background first. The AI then sees their file names.
-- The AI sees style previews, names, background file names and temperatures, but never a mirrored monitor. Only software on this computer can connect.
-- The feature is free. Usage counts toward your own AI account.
-- Cooler LCD must be running. Restart the AI app after updating Cooler LCD.
-
-## 7. Updates
+## 6. Updates
 
 Open Update and click "Check for updates". When there is a new version, click "Update to …". It is downloaded from GitHub, verified and installed; your saves are kept.
 
@@ -108,7 +82,7 @@ Open Update and click "Check for updates". When there is a new version, click "U
 
 ## Uninstall
 
-Windows Settings > Apps > Cooler LCD > Uninstall. Saves, imported files, shortcuts, the startup entry and both app folders are all deleted and cannot be restored. The installer you downloaded, HWiNFO and other software are left alone. If you added it to Claude, remove the extension in Claude's settings yourself.
+Windows Settings > Apps > Cooler LCD > Uninstall. Saves, imported files, shortcuts, the startup entry and both app folders are all deleted and cannot be restored. The installer you downloaded, HWiNFO and other software are left alone.
 
 ---
 

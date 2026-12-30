@@ -23,8 +23,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Cooler LCD")]
 [assembly: AssemblyProduct("CoolerLCD")]
-[assembly: AssemblyVersion("1.4.0.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
-[assembly: AssemblyInformationalVersion("1.4.0")]
+[assembly: AssemblyVersion("1.3.1.0")]                 // 每次給人新的檔案都要加，軟體才知道有新版
+[assembly: AssemblyInformationalVersion("1.3.1")]
 
 static class Native {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
@@ -286,7 +286,6 @@ class Listener : NativeWindow {                        // 看不見的視窗：�
 static class Program {
     public static int ShowMessage; public static Icon Icon; public static readonly string Mine = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
     [STAThread] static void Main(string[] args) {
-        if (args.Contains("/mcp")) { Mcp.Run(Console.OpenStandardInput(), Console.OpenStandardOutput(), Setup.Data, Mine); return; }   // AI 軟體叫起來的，沒有畫面
         AppDomain.CurrentDomain.AssemblyResolve += (s, e) => { var b = Look.Part(new AssemblyName(e.Name).Name); return b == null ? null : Assembly.Load(b); };
         try { Run(args); } catch (Exception e) { Log.Add(L.T("程式出錯：") + e); MessageBox.Show(L.T("水冷螢幕出錯了：") + e.Message, L.T("水冷螢幕")); }
     }
@@ -298,7 +297,7 @@ static class Program {
         if (!Setup.Here) { Setup.Ask(); return; }
         using (var one = new Mutex(true, "OpenCoolerLCDApp", out first)) {
             if (!first) { if (!args.Contains("/hide")) Native.PostMessage((IntPtr)0xFFFF, ShowMessage, IntPtr.Zero, IntPtr.Zero); return; }   // 已經在跑：叫它把設定打開
-            var engine = new Engine(Setup.Data) { Version = Mine, GetAuto = () => AutoStart.On, SetAuto = v => AutoStart.On = v, RunUpdate = Setup.Update, Exe = Setup.Exe, Copy = t => Com.Sta(() => { Clipboard.SetText(t); return 0; }) }; engine.NewVersion = () => Online.Poll(engine.Net, Assembly.GetExecutingAssembly().GetName().Version); engine.Start(); Setup.Clean();
+            var engine = new Engine(Setup.Data) { Version = Mine, GetAuto = () => AutoStart.On, SetAuto = v => AutoStart.On = v, RunUpdate = Setup.Update }; engine.NewVersion = () => Online.Poll(engine.Net, Assembly.GetExecutingAssembly().GetName().Version); engine.Start(); Setup.Clean();
             try { using (var p = Process.GetCurrentProcess()) p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch (Exception) { }   // 處理器很忙時，畫面也不要斷
             using (var tray = new NotifyIcon { Icon = new Icon(Icon, SystemInformation.SmallIconSize), Text = L.T("水冷螢幕"), ContextMenuStrip = new ContextMenuStrip() }) {
                 Action show = () => { try { Window.Open(engine); } catch (Exception e) { Log.Add(L.T("視窗打不開：") + e); MessageBox.Show(L.T("設定視窗打不開：") + e.Message, L.T("水冷螢幕")); } }; var ear = new Listener(show);

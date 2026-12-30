@@ -24,7 +24,6 @@ Turn the screen on the ASUS TUF LC III cooler into a clock and monitoring panel 
 | **Your own layout** | Time, date, CPU and GPU temperature and load, pump speed: move and restyle each one |
 | **Any background** | Pictures, GIFs, videos, or a live view of another monitor |
 | **Multiple saves** | Switch with one click; changes save automatically |
-| **Let AI design for you** | Tell Claude or any AI app that supports MCP what you want; it makes a new style |
 | **Updates from GitHub** | Notifies you, downloads only when you click, verifies before installing |
 | **Four languages** | 繁體中文, English, 简体中文, 日本語 |
 

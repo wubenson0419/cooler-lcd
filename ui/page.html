@@ -110,7 +110,7 @@ let slots={now:'',list:[]},sc=parse(''),st={mode:'find',files:[],media:''},prese
 const past=[],future=[];let now=null,held=null;
 const shot=()=>({t:write(sc),m:st.media});
 const same=(a,b)=>a&&b&&a.t==b.t&&a.m==b.m;
-function push(){tell('layout '+(slots.now?'in|'+encodeURIComponent(slots.now)+'\n':'')+write(sc))}
+function push(){tell('layout '+write(sc))}
 function keep(){const s=shot();if(!now){now=s;return}if(same(now,s))return;past.push(now);if(past.length>200)past.shift();future.length=0;now=s;arrows()}
 function change(go,later){go();push();clearTimeout(held);if(later)held=setTimeout(keep,500);else keep()}
 function jump(from,to){clearTimeout(held);keep();if(!from.length)return;to.push(now);now=from.pop();sc=parse(now.t);push();if(now.m!=st.media){st.media=now.m;tell('media '+now.m)}if(sel>=sc.els.length)sel=-1;arrows();draw()}
@@ -200,7 +200,6 @@ const PAGES={
         note((st.real?tr('現在實際每秒 {0} 張。',st.real):'')+tr('每張大小原廠用 10 KB，調大後如果閃或變黑就調回來。'))),
       panel(tr('時間和數據'),num(tr('變黃'),'warm',30,110,tr(' 度')),num(tr('變紅'),'hot',30,110,tr(' 度')),num(tr('水泵最高'),'pumpmax',500,10000,' RPM',50),line(tr('更新數據'),tr('總開關。關掉就全部不讀；打開後可以選要讀哪幾項，沒讀的不會顯示在螢幕上。'),sw(st.data!==0,tr('更新數據'),v=>tell('set data '+ +v))),st.data===0?null:el('div',{class:'reads',role:'group','aria-label':tr('要讀哪些')},[['r_ct',tr('處理器溫度')],['r_cl',tr('處理器使用率')],['r_gt',tr('顯卡溫度')],['r_gl',tr('顯卡使用率')],['r_pump',tr('水泵轉速')]].map(([k,t])=>el('label',{},el('span',{},t),sw(st[k]!==0,t,v=>tell(`set ${k} `+ +v))))),st.data===0?null:num(tr('多久更新一次'),'every',500,10000,tr(' 秒'),500,v=>v/1000),line(tr('時間格式'),tr('24 小時或 12 小時。'),pickOne(tr('時間格式'),st.h12,[[0,tr('24 小時')],[1,tr('12 小時')]],'set h12')),line(tr('顯示秒數'),tr('時間後面多兩位數。'),sw(!!st.sec,tr('顯示秒數'),v=>tell('set sec '+ +v)))),
       el('div',{class:'panel all'},el('h2',{},tr('軟體')),line(tr('開機自動執行'),tr('關掉的話，要自己打開軟體，水冷螢幕才會播。'),sw(!!st.auto,tr('開機自動執行'),v=>tell('auto '+ +v))),line(tr('關掉視窗後'),tr('留在右下角才會繼續播。'),pickOne(tr('關掉視窗後'),st.quit,[[0,tr('留在右下角')],[1,tr('整個結束')]],'quit')),line(tr('InfoHub 開著時'),tr('原廠軟體和這個會搶螢幕。選自動關掉，它自己跑出來也會馬上被關。'),pickOne(tr('InfoHub 開著時'),st.hubkill,[[0,tr('先讓給它')],[1,tr('自動關掉它')]],'set hubkill')),line(tr('檢查更新'),tr('到 GitHub 看有沒有新版。'),btn('',tr('檢查更新'),()=>{tell('check');go('update')})),line(tr('使用教學'),tr('安裝 HWiNFO、排版面、副螢幕和常見問題。'),btn('',tr('打開教學'),()=>tell('guide'))),line(tr('語言'),tr('換了之後視窗會重新整理。'),pickOne(tr('語言'),st.lang,LANGS,'lang')),line(tr('恢復預設'),tr('上面的數值回到原本的樣子，畫面排版不會動。'),btn('',tr('恢復預設'),()=>{tell('defaults');document.activeElement.blur()}))),
-      el('div',{class:'panel all'},el('h2',{},tr('AI 設計')),line(tr('讓 AI 幫你設計'),tr('跟 Claude 這類 AI 說想要什麼樣子，它會開一個新樣式給你。你自己做的樣式它改不到。'),sw(!!st.ai,tr('讓 AI 幫你設計'),v=>tell('set ai '+ +v))),st.ai?line(tr('接到 AI 軟體'),tr('有裝 Claude 桌面版就按「加進 Claude」。別的 AI 軟體按「複製設定」，貼到它的 MCP 設定檔。'),el('div',{class:'row',style:'margin:0;flex:0 1 auto;justify-content:flex-end'},btn('',tr('加進 Claude'),()=>tell('ai add')),btn('',tr('複製設定'),()=>tell('ai copy')))):null,st.ai?note(tr('只有這台電腦連得到。你用的 AI 會看到樣式的預覽圖、名稱、素材檔名和溫度，看不到副螢幕的畫面。軟體本身不收費，用量算在你的 AI 帳號。')):null),
       el('div',{class:'panel all'},el('h2',{},tr('關於')),el('p',{class:'note'},tr('水冷螢幕 {0} 版',version)),el('p',{class:'note'},tr('開源軟體，MIT 授權。圖示：Lucide，ISC 授權。和 ASUS 沒有任何關係。')),el('p',{class:'note'},tr('要移除時，到 Windows 的「設定」裡的「應用程式」，找到「Cooler LCD」。'))))]}
 };
 const PUMP=`<svg viewBox="0 0 96 96"><rect x="2" y="2" width="92" height="92" rx="13" fill="#262a2f" stroke="#3a4048"/><rect x="7" y="7" width="82" height="82" rx="10" fill="#0c0d0f"/></svg>`;
@@ -228,16 +227,16 @@ function got(t){const i=t.indexOf(' '),c=i<0?t:t.slice(0,i),a=i<0?'':t.slice(i+1
   else if(c=='frame'){const k=a.indexOf('|');last='data:image/jpeg;base64,'+a.slice(k+1);const seen=a.slice(0,k).split(';').map(b=>b.split(',').map(Number));
     boxes=seen.length==sc.els.length?seen.map(b=>{b.x=b[4];b.y=b[5];return b}):[];for(const p of pics())p.src=last;mark()}
   else if(c=='hello'){const h=JSON.parse(a);sc=parse(h.layout);preset=h.preset;fonts=h.fonts;version=h.version;now=null}
-  else if(c=='load'){const h=JSON.parse(a);clearTimeout(held);sc=parse(h.layout);sel=-1;drag=null;boxes=[];past.length=future.length=0;now=null;waitBg=null;arrows()}
+  else if(c=='load'){const h=JSON.parse(a);clearTimeout(held);sc=parse(h.layout);sel=-1;boxes=[];past.length=future.length=0;now=null;waitBg=null;arrows()}
   else if(c=='slots'){const s=JSON.parse(a),ch=JSON.stringify(s)!=JSON.stringify(slots);slots=s;if(ch&&view=='save'&&!document.activeElement?.matches('#right input'))right()}
   else if(c=='removed')removed(a);
   else if(c=='dropped')toast(tr('「{0}」拿掉了',a),()=>tell('back '+a));
   else if(c=='state'){const s=JSON.parse(a);if(waitBg!=null&&s.media!=waitBg)s.media=waitBg;st=s;if(!now)keep();const[k,icon,x]={on:['on','check',tr('正在播放')],paused:['','pause',tr('暫停中')],find:['','unplug',tr('正在找螢幕')],off:['off','circle-alert',tr('找不到水冷螢幕')],hub:['low','triangle-alert',tr('先讓給 InfoHub')]}[s.mode];const e=$('#state');e.className='st '+k;e.innerHTML=svg(icon);e.append(x);
-    $('#views [data-view=update]').classList.toggle('new',!!s.update);const m=JSON.stringify([s.lang,s.screens,s.mode,s.media,s.files,s.update,s.upd,s.updat,s.net,s.hubkill,s.hubfail,s.ai,s.fps,s.rot,s.auto,s.quit,s.light,s.kb,s.quality,s.warm,s.hot,s.pumpmax,s.every,s.data,s.r_ct,s.r_cl,s.r_gt,s.r_gl,s.r_pump,s.h12,s.sec,view=='set'||view=='home'?s.real:0,view=='info'||view=='home'?[s.ct,s.cl,s.gt,s.gl,s.pump,s.size]:0]);if(m!=old){old=m;if(!(view=='edit')&&!document.activeElement?.matches('#right :is(select,input[type=range],input[type=number],input[type=text])'))right()}}
+    $('#views [data-view=update]').classList.toggle('new',!!s.update);const m=JSON.stringify([s.lang,s.screens,s.mode,s.media,s.files,s.update,s.upd,s.updat,s.net,s.hubkill,s.hubfail,s.fps,s.rot,s.auto,s.quit,s.light,s.kb,s.quality,s.warm,s.hot,s.pumpmax,s.every,s.data,s.r_ct,s.r_cl,s.r_gt,s.r_gl,s.r_pump,s.h12,s.sec,view=='set'||view=='home'?s.real:0,view=='info'||view=='home'?[s.ct,s.cl,s.gt,s.gl,s.pump,s.size]:0]);if(m!=old){old=m;if(!(view=='edit')&&!document.activeElement?.matches('#right :is(select,input[type=range],input[type=number],input[type=text])'))right()}}
   else if(c=='bg'){useBg(a)}
   else if(c=='img')add({kind:'image',text:a,size:100}),go2();
   else if(c=='lang'){location.hash='#own/'+a;location.reload()}
-  else if(c=='job')job(a);else if(c=='say')toast(a);else if(c=='ai'){toast(a);if(!document.activeElement?.matches('#right input[type=text]'))draw()}}
+  else if(c=='job')job(a);else if(c=='say')toast(a)}
 const go2=()=>{view!='edit'&&go('edit');sel=sc.els.length-1;draw()};
 w.addEventListener('message',e=>got(e.data));go('home');tell('hello');
 </script>
